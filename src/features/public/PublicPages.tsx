@@ -37,7 +37,7 @@ export const POLICIES: Policy[] = [
 ];
 
 export const FAQS: Faq[] = [
-  { group: 'About MODE', question: 'What is MODE?', answer: 'MODE is the digital operations and institutional knowledge platform supporting Ormoc City\'s CDRRMO and EOC Manuals. It brings together Manual content, procedures, institutional assessment, risk information and operational records for authorised users.' },
+  { group: 'About MODE', question: 'What is MODE?', answer: 'Manual of Operations for the DRRMO and EOC (MODE) is the digital operations and institutional knowledge platform supporting Ormoc City\'s CDRRMO and EOC Manuals. It brings together Manual content, procedures, institutional assessment, risk information and operational records for authorised users.' },
   { group: 'About MODE', question: 'Does MODE replace the approved Manuals?', answer: 'No. The approved CDRRMO Manual of Operations and EOC Manual remain the authoritative documents. MODE is their digital operational companion. A change in the platform does not, by itself, amend or approve the official Manuals.' },
   { group: 'About MODE', question: 'Does MODE make Ormoc City resilient?', answer: 'No platform can achieve resilience on its own. MODE is intended to support institutional capabilities, access to procedures, coordination, evidence and learning. Resilience depends on the City\'s wider governance, investments, services, partnerships and community action.' },
 
