@@ -269,8 +269,19 @@ async function makeAnswer(question: string): Promise<Message> {
 }
 
 type TourStep = { title: string; path: string; icon: LucideIcon; purpose: string; action: string };
+
+// Always-present first step. Used as the fallback so indexed access is never undefined
+// (the project compiles with noUncheckedIndexedAccess).
+const TODAY_STEP: TourStep = {
+  title: 'Today',
+  path: '/today',
+  icon: Sparkles,
+  purpose: 'Your role-aware starting point. Review the information, notices and quick actions relevant to the work assigned to your account.',
+  action: 'Check the source, reporting period and freshness on each card before acting.',
+};
+
 const TOUR_STEPS: TourStep[] = [
-  { title: 'Today', path: '/today', icon: Sparkles, purpose: 'Your role-aware starting point. Review the information, notices and quick actions relevant to the work assigned to your account.', action: 'Check the source, reporting period and freshness on each card before acting.' },
+  TODAY_STEP,
   { title: 'Validation', path: '/governance', icon: ClipboardCheck, purpose: 'The review register, outstanding decisions, stakeholder work and workshop follow-through help offices examine the Manual and close documented review items.', action: 'Open a review item and check its evidence, owner, status and next action. Review is not formal approval.' },
   { title: 'EOC', path: '/eoc', icon: RadioTower, purpose: 'The Emergency Operations Center workspace brings together its operational level, logbook, SitReps, requests, resources, coordination and anticipatory-action records.', action: 'Use the approved EOC arrangements. Authority actions require a live connection.' },
   { title: 'DRRM', path: '/drrm', icon: ListChecks, purpose: 'Find workflows, protocols and forms grouped by DRRM thematic area. A protocol supports an event or duty shift; a workflow coordinates a longer multi-office process.', action: 'Check the template status and its controlling SOP before starting a live run or drill.' },
@@ -303,7 +314,6 @@ export function ModeIntelligence() {
     source: 'No paid AI or external language model is used.',
   }]);
   const inputRef = useRef<HTMLInputElement>(null);
-  const currentStep = steps[tourIndex];
 
   useEffect(() => {
     if (!open) return;
@@ -322,12 +332,13 @@ export function ModeIntelligence() {
     setView('tour');
     setTourIndex(0);
     setOpen(true);
-    navigate(steps[0].path);
+    navigate((steps[0] ?? TODAY_STEP).path);
   };
   const moveTour = (next: number) => {
     const bounded = Math.max(0, Math.min(steps.length - 1, next));
     setTourIndex(bounded);
-    navigate(steps[bounded].path);
+    const target = steps[bounded];
+    if (target) navigate(target.path);
   };
   const finishTour = () => {
     try { localStorage.setItem('mode.workspace-tour.completed', '1'); } catch { /* device storage may be unavailable */ }
@@ -355,7 +366,7 @@ export function ModeIntelligence() {
     }
   };
 
-  const activeStep = currentStep ?? steps[0];
+  const activeStep: TourStep = steps[tourIndex] ?? steps[0] ?? TODAY_STEP;
   const StepIcon = activeStep.icon;
 
   return (
