@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { BookOpen, ClipboardCheck, FileText, FolderLock, House, ListChecks, RadioTower, Search, Settings, Siren, Workflow, Wrench } from 'lucide-react';
+import { Activity, Bell, BookOpen, ClipboardCheck, FileText, FolderLock, Gauge, House, ListChecks, RadioTower, RefreshCw, Search, Settings, ShieldCheck, Siren, Users, Workflow, Wrench } from 'lucide-react';
 import { db } from '@/lib/db';
 import { useAuth } from '@/lib/auth';
 import { canUseVault } from '@/features/vault/access';
@@ -15,7 +15,11 @@ import { Badge } from '@/components/ui/badge';
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut } from '@/components/ui/command';
 
 const SCREENS = [
-  { to: '/today', label: 'Today', icon: House, keys: 'home dashboard' },
+  { to: '/today', label: 'Today', icon: House, keys: 'home dashboard today priorities quick actions' },
+  { to: '/governance', label: 'Validation workspace', icon: ShieldCheck, keys: 'manual review register outstanding decisions workshop validation comments' },
+  { to: '/governance/intelligence', label: 'Validation intelligence', icon: Activity, keys: 'institutional intelligence readiness analysis validation tracker' },
+  { to: '/raci', label: 'RACI board', icon: Users, keys: 'responsibility matrix accountable responsible consulted informed roles' },
+  { to: '/eoc-assessment', label: 'EOC capability assessment', icon: Gauge, keys: 'capability checklist readiness 154 items' },
   { to: '/assess', label: 'Institutional assessment', icon: ClipboardCheck, keys: 'IAT indicators scores evidence maturity' },
   { to: '/drrm', label: 'DRRM workflows', icon: Workflow, keys: 'SOP workflow process owner' },
   { to: '/drrm/protocols', label: 'DRRM protocols', icon: ListChecks, keys: 'checklist run drill' },
@@ -36,7 +40,9 @@ const SCREENS = [
   { to: '/library/trace', label: 'Traceability', icon: BookOpen, keys: 'indicators master requirements' },
   { to: '/vault', label: 'Document Vault', icon: FolderLock, keys: 'laws issuances documents', vault: true },
   { to: '/tools', label: 'Tools and hazard maps', icon: Wrench, keys: 'ICS PSCP Gawad KALASAG HazardHunterPH' },
-  { to: '/settings', label: 'Settings', icon: Settings, keys: 'sync users roles barangays sign out appearance' },
+  { to: '/settings/notifications', label: 'Notification preferences', icon: Bell, keys: 'in app notices reminders notifications preferences' },
+  { to: '/settings/sync', label: 'Sync and offline data', icon: RefreshCw, keys: 'offline outbox waiting retry refused conflicts synchronise' },
+  { to: '/settings', label: 'Settings', icon: Settings, keys: 'sync users roles barangays sign out appearance language accessibility' },
 ];
 
 export function CommandPalette({ className, compact = false }: { className?: string; compact?: boolean }) {
