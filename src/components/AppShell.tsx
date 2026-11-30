@@ -17,6 +17,7 @@ import { CommandPalette } from './CommandPalette';
 import { ThemeToggle } from './ThemeToggle';
 import { BrandLockup, Seal } from './Brand';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
+import { ModeIntelligence } from '@/components/ModeIntelligence';
 
 type NavItem = {
   to: string; k: StringKey; label: string; icon: LucideIcon; end?: boolean; tip: string;
@@ -184,6 +185,7 @@ export function AppShell() {
           ))}
         </ul>
       </nav>
+      <ModeIntelligence />
     </div>
   );
 }

@@ -6,10 +6,10 @@ import { readFileSync } from 'node:fs';
 import { checkSupabaseConfig } from './src/lib/envCheck';
 
 // Public, indexable paths; keep in step with PUBLIC_PATHS in src/lib/site.ts (a unit test checks).
-export const SEO_PATHS = ['/', '/about', '/faq', '/support',
+export const SEO_PATHS = ['/', '/about', '/faq', '/support', '/contact', '/mode-user-guide.html', '/mode-overview.html',
   '/policies/privacy', '/policies/terms', '/policies/accessibility', '/policies/cookies'];
 // Workspace paths: never indexed (also sent as X-Robots-Tag in vercel.json and netlify.toml).
-export const NOINDEX_PREFIXES = ['/today', '/assess', '/drrm', '/protocols', '/eoc', '/library', '/settings', '/vault', '/tools', '/login', '/auth', '/oauth'];
+export const NOINDEX_PREFIXES = ['/today', '/assess', '/drrm', '/protocols', '/eoc', '/library', '/settings', '/vault', '/tools', '/governance', '/raci', '/eoc-assessment', '/login', '/auth', '/oauth'];
 
 /** robots.txt and sitemap.xml from VITE_SITE_URL (1.10.0). Without a site URL the sitemap is left out. */
 function seoFiles(siteUrl: string): Plugin {
@@ -87,7 +87,8 @@ export default defineConfig(({ command, mode }) => {
           // Force precache of the User Guide HTML file so it opens instantly even with zero network 
           // connection, satisfying User Guide Rule #4 ("It works without internet").
           additionalManifestEntries: [
-            { url: '/mode-user-guide.html', revision: `guide-v${APP_VERSION}` }
+            { url: '/mode-user-guide.html', revision: `guide-v${APP_VERSION}` },
+            { url: '/mode-overview.html', revision: `overview-v${APP_VERSION}` }
           ],
           
           // The original logo and banner files are kept for print and reuse, but are too large to

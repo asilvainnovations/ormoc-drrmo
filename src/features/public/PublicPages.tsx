@@ -482,7 +482,7 @@ function PolicyBody({ slug }: { slug: PolicySlug }) {
       <p>This policy explains the cookies and similar technologies MODE uses: what each item is, why it is needed, how long it stays and how you can control it. "Similar technologies" means storage in your browser that works like a cookie: local storage, session storage, the IndexedDB database and the service-worker cache.</p>
       <h2>Summary</h2>
       <ul>
-        <li><strong>No advertising, analytics or tracking.</strong> MODE does not use cookies or any other technology to profile you, measure visits or show advertisements, and it shares nothing with advertising or analytics companies.</li>
+        <li><strong>No advertising; analytics is currently disabled.</strong> The current deployment does not load Google Analytics or Google Tag Manager. A consent-gated configuration is prepared but remains disabled until the City approves an updated notice; if activated later, it will load only after an explicit visitor choice and only on public pages.</li>
         <li><strong>Only what MODE needs to work.</strong> Every item below is first-party (set by MODE itself) and is either strictly necessary for the service you asked for, or remembers a preference you chose.</li>
         <li><strong>Browser storage instead of cookies.</strong> MODE keeps these items in browser storage rather than in cookies, so they are not sent to the server with every request. If MODE ever needs a cookie, it will be listed in the table below before it is used.</li>
       </ul>
@@ -502,6 +502,8 @@ function PolicyBody({ slug }: { slug: PolicySlug }) {
       </table>
       <h2>Legal basis</h2>
       <p>Strictly necessary items are needed to provide the service you requested and to protect City records; they cannot be switched off without stopping MODE from working. Preference items store choices you make and are only written when you make them. Processing follows RA 10173 (Data Privacy Act of 2012), its IRR and NPC issuances.</p>
+      <h2>Analytics choices, if the City activates them</h2>
+      <p>The requested GA4 and Google Tag Manager identifiers are configured for possible public-site analytics but are not loaded in the current deployment. They may be enabled only after the City Legal Office and Data Protection Officer approve a revised notice and a visitor opts in. If activated, page-path/title events are limited to public pages; account identifiers, Manual comments, EOC records and operational workspace data are not sent. The signed-in workspace does not load these tags. A visitor can Allow or Decline; the choice is stored on this device and can be changed through Cookie preferences in the public footer.</p>
       <h2>Who else receives data</h2>
       <p>Only the City's Supabase project, which also serves the map basemap. Links to PAGASA, PHIVOLCS and other services open in a new tab and are not loaded inside MODE; those sites have their own cookie policies.</p>
       <h2>How to control or remove these items</h2>
