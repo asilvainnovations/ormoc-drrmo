@@ -14,6 +14,7 @@ import { RiskPage } from './RiskPage';
 import { CoordinationPage } from './CoordinationPage';
 import { PlanPage, ScenariosPage } from './ScenariosPage';
 import HazardMapPage from './map/HazardMapPage';
+import { GeoRaMPage } from './GeoRaMPage';
 import { lazy, Suspense } from 'react';
 import { Loading } from '@/components/ui';
 
@@ -42,6 +43,7 @@ export default function EocRoutes() {
       <Route path="roster" element={<RosterPage />} />
       <Route path="map" element={<Suspense fallback={<Loading />}><MapPage /></Suspense>} />
       <Route path="hazard-maps" element={<HazardMapPage />} />
+      <Route path="georam" element={<GeoRaMPage />} />
       <Route path="aa" element={<AaHomePage />} />
       <Route path="aa/pdra/new" element={<PdraNewPage />} />
       <Route path="aa/pdra/:id" element={<PdraViewPage />} />
