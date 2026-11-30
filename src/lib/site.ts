@@ -27,6 +27,14 @@ export const SITE = {
   /** Personal information controller for the City's records. */
   controller: 'City Government of Ormoc, through the City Disaster Risk Reduction and Management Office (CDRRMO)',
   developer: 'ASilva Innovations (Cognitio Plus)',
+  /** Public analytics stays disabled until the City approves the notice and a visitor opts in. */
+  analytics: {
+    enabled: val('VITE_ANALYTICS_ENABLED', 'false') === 'true' && val('VITE_ANALYTICS_NOTICE_APPROVED', 'false') === 'true',
+    gtmId: val('VITE_GTM_ID', 'GTM-WZ4DT2X8')!,
+    measurementId: val('VITE_GA4_MEASUREMENT_ID', 'G-MWMT75FQZZ')!,
+    streamId: val('VITE_GA4_STREAM_ID', '16441332329')!,
+    streamUrl: val('VITE_GA4_STREAM_URL', 'https://mode-cddrmo-ormoc.online')!,
+  },
 } as const;
 
 /**

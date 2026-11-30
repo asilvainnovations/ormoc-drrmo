@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 800" role="img" aria-labelledby="t d">
+<title id="t">The GOLD Structure of the Manual of Operations</title>
+<desc id="d">A four-layer architecture: Governance and Foundations, Operations Cycle, Learning and Reach, and Deep Resilience. The first three rows contain nine linked functional areas. Institutional Sustainability anchors the tenth area.</desc>
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#eaf4fc"/><stop offset="1" stop-color="#d7eafa"/></linearGradient>
+ <linearGradient id="deep" x2="1"><stop stop-color="#1e79b9"/><stop offset="1" stop-color="#1764a2"/></linearGradient>
+ <linearGradient id="orange" x2="1"><stop stop-color="#e18a24"/><stop offset="1" stop-color="#bc5e17"/></linearGradient>
+ <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#1b3756" flood-opacity=".2"/></filter>
+</defs>
+<rect width="1440" height="800" rx="26" fill="url(#bg)"/>
+<text x="720" y="66" text-anchor="middle" font-family="Arial,sans-serif" font-size="43" font-weight="800" fill="#111827">The GOLD Structure of the Manual of Operations</text>
+<g font-family="Arial,sans-serif">
+ <g transform="translate(28 92)">
+  <rect width="1384" height="176" rx="20" fill="#d5e7f7"/>
+  <text x="692" y="43" text-anchor="middle" font-size="31" font-weight="800" fill="#102451">G — GOVERNANCE &amp; FOUNDATIONS</text>
+  <rect x="64" y="102" width="1256" height="24" rx="12" fill="url(#orange)"/>
+  <g fill="#fff" stroke="#397ba8" stroke-width="2" filter="url(#shadow)">
+   <rect x="28" y="62" width="402" height="96" rx="14"/><rect x="491" y="62" width="402" height="96" rx="14"/><rect x="954" y="62" width="402" height="96" rx="14"/>
+  </g>
+  <g fill="#102451"><text x="58" y="99" font-size="22" font-weight="800">1. Mandate &amp; Governance</text><text x="58" y="130" font-size="18">DRRM governance and institutional</text><text x="58" y="151" font-size="18">accountability framework.</text>
+   <text x="521" y="99" font-size="22" font-weight="800">2. Organizational Structure</text><text x="521" y="130" font-size="18">CDRRMO structure, staffing</text><text x="521" y="151" font-size="18">and HR management.</text>
+   <text x="984" y="99" font-size="22" font-weight="800">3. Risk &amp; Planning</text><text x="984" y="130" font-size="18">Risk intelligence, planning and</text><text x="984" y="151" font-size="18">institutional preparedness.</text></g>
+ </g>
+ <g transform="translate(28 280)">
+  <rect width="1384" height="176" rx="20" fill="#c5e0f4"/>
+  <text x="692" y="43" text-anchor="middle" font-size="31" font-weight="800" fill="#102451">O — OPERATIONS CYCLE</text>
+  <rect x="64" y="102" width="1256" height="24" rx="12" fill="url(#orange)"/>
+  <g fill="#fff" stroke="#397ba8" stroke-width="2" filter="url(#shadow)">
+   <rect x="28" y="62" width="402" height="96" rx="14"/><rect x="491" y="62" width="402" height="96" rx="14"/><rect x="954" y="62" width="402" height="96" rx="14"/>
+  </g>
+  <g fill="#102451"><text x="58" y="99" font-size="22" font-weight="800">4. Response &amp; Activation</text><text x="58" y="130" font-size="18">Early warning, EOC activation</text><text x="58" y="151" font-size="18">and emergency response.</text>
+   <text x="521" y="99" font-size="22" font-weight="800">5. Recovery &amp; Rehabilitation</text><text x="521" y="130" font-size="18">Rehabilitation, recovery and</text><text x="521" y="151" font-size="18">Build Back Better efforts.</text>
+   <text x="984" y="99" font-size="22" font-weight="800">6. Financing &amp; Resources</text><text x="984" y="130" font-size="18">DRRM financing, resource</text><text x="984" y="151" font-size="18">allocation and accountability.</text></g>
+ </g>
+ <g transform="translate(28 468)">
+  <rect width="1384" height="176" rx="20" fill="#b4d7ef"/>
+  <text x="692" y="43" text-anchor="middle" font-size="31" font-weight="800" fill="#102451">L — LEARNING &amp; REACH</text>
+  <rect x="64" y="102" width="1256" height="24" rx="12" fill="url(#orange)"/>
+  <g fill="#fff" stroke="#397ba8" stroke-width="2" filter="url(#shadow)">
+   <rect x="28" y="62" width="402" height="96" rx="14"/><rect x="491" y="62" width="402" height="96" rx="14"/><rect x="954" y="62" width="402" height="96" rx="14"/>
+  </g>
+  <g fill="#102451"><text x="58" y="99" font-size="22" font-weight="800">7. Monitoring &amp; Knowledge</text><text x="58" y="130" font-size="18">Evaluation, knowledge management</text><text x="58" y="151" font-size="18">and continuous improvement.</text>
+   <text x="521" y="99" font-size="22" font-weight="800">8. Stakeholder Partnerships</text><text x="521" y="130" font-size="18">Stakeholder engagement and</text><text x="521" y="151" font-size="18">strategic institutional partnerships.</text>
+   <text x="984" y="99" font-size="22" font-weight="800">9. Community Resilience</text><text x="984" y="130" font-size="18">Public awareness, resilience</text><text x="984" y="151" font-size="18">and capacity development.</text></g>
+ </g>
+ <g transform="translate(12 656)">
+  <rect width="1416" height="132" rx="20" fill="url(#deep)"/>
+  <text x="720" y="42" text-anchor="middle" font-size="32" font-weight="800" fill="#fff">D — DEEP RESILIENCE</text>
+  <rect x="420" y="54" width="576" height="66" rx="14" fill="#fff" stroke="#c66a1c" stroke-width="6" filter="url(#shadow)"/>
+  <text x="708" y="83" text-anchor="middle" font-size="23" font-weight="800" fill="#102451">10. Institutional Sustainability</text>
+  <text x="708" y="108" text-anchor="middle" font-size="18" fill="#283746">An excellence agenda drawing upon all Manual chapters.</text>
+ </g>
+</g></svg>
