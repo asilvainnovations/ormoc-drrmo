@@ -1,112 +1,65 @@
-# MODE — Ormoc City DRRMO and EOC Manual of Operations Platform
+# MODE Systems Diagnosis — PR Bundle
 
-**MODE** is the *Manual of Operations for the DRRMO and EOC*: a mobile-first, installable, offline-capable Progressive Web App for the City Government of Ormoc.
+Target repo: `asilvainnovations/ormoc-drrmo` · Page: `public/systems-diagnosis.html`
+Live at: https://www.mode-cddrmo-ormoc.online/systems-diagnosis.html
 
-The platform helps authorised City staff assess institutional capacity, work with the integrated Manual, trace requirements, coordinate DRRM processes and support EOC operations. The approved Manual, valid City issuances and competent agency warnings remain authoritative; MODE is their digital companion, not a replacement.
+## What this bundle contains
 
-## Current workspace (1.36.1 baseline)
+| Path in bundle | Destination in repo | Purpose |
+|---|---|---|
+| `tools/patch-systems-diagnosis.py` | `tools/patch-systems-diagnosis.py` | Idempotent patcher: nav item, guide move, CSS links |
+| `public/styles/tokens.css` | `public/styles/tokens.css` | Plain-CSS design tokens (safe to link statically) |
+| `public/styles/public-accessibility.css` | `public/styles/public-accessibility.css` | Reduced-motion / dyslexia controls (plain CSS) |
+| `public/situational-analysis-systems-diagnosis-report.pdf` | same | The Situation Analysis & Systems Diagnosis report (PDF, CC BY 4.0) served at a stable URL |
+| `PR_BODY.md` | — | Ready-to-paste pull-request description |
 
-Phone navigation: **Today → Validation → EOC → DRRM → Library → Vault** (Vault is role-restricted). On wider screens, Assess and Tools are also available in the side navigation. Search opens from the status band or with **Ctrl+K / ⌘K**. The workspace also provides a guided tour and browser-local MODE Intelligence.
+> `src/styles/index.css` is **not** copied on purpose: it is Tailwind v3 source
+> (`@tailwind`, `@apply`, package `@import`s) and cannot be `<link>`ed by a browser.
+> The SPA already consumes it at build time via `src/main.tsx`; the static page keeps
+> its equivalent inline tokens, which win the cascade because the inline `<style>`
+> follows the two new `<link>` tags.
 
-| Area | Purpose |
-|---|---|
-| Today | Role-aware dashboard, source freshness, priority indicators and assigned actions |
-| Validation | Manual review register, decision register, workshop follow-through and evidence-based closure |
-| EOC | Operational level, append-only logbook, SitReps, resource requests, coordination and anticipatory-action records |
-| DRRM | Workflows, protocols and forms grouped by DRRM thematic area |
-| Library | Controlled Manual text, chapters, annexes, traceability and version lifecycle |
-| Vault | Restricted reference documents and evidence catalogue |
-| Assess | Institutional Assessment Tool and supporting evidence |
-| Tools | ICS exercise, continuity planning, readiness and evacuation/camp tools |
-| RACI / EOC assessment | Responsibility matrices and capability assessment |
-
-See the [MODE User Guide](/mode-user-guide.html) and [GOLD platform overview](/mode-overview.html).
-
-## Architecture
-
-- **Client:** Vite 5, React 18, TypeScript strict, Tailwind CSS 3, React Router 6.
-- **Local data:** Dexie 4 / IndexedDB. Screens read from the device's copy and ordinary offline-capable changes use a transactional local save/outbox.
-- **Backend:** Supabase Auth, Postgres, PostgREST, Row Level Security, Storage and Realtime.
-- **Rules:** business rules live in SQL; TypeScript domain functions mirror SQL and require parity/unit tests.
-- **PWA:** service worker and installable manifest. The Manual text and key app pages are available offline after the device has loaded the relevant assets.
-- **Time:** legal clocks use server time and display in `Asia/Manila`.
-
-There is **no custom application server and no edge-function layer**. Do not add one without an accepted architecture decision record.
-
-### Offline and authority boundary
-
-Ordinary entries are saved locally and sent by the sync engine when the connection returns. Review the sync state before signing out or clearing browser data. Authority actions—such as EOC level changes, approval, declaration steps, disbursement and role grants—require a live connection and are never queued for later execution.
-
-## Data protection and governance
-
-- Supabase RLS and server-side guards enforce access; UI visibility is not an authority grant.
-- A new account reads no City data until an administrator assigns an approved role.
-- Do not record names of evacuees, patients or informants. Use aggregate counts; blank means not reported, not zero.
-- Approved Manual versions, validated records, approved SitReps, closed protocol runs and other controlled records remain protected by database guards.
-- EOC activation is distinct from a State of Calamity or State of Imminent Disaster declaration. MODE does not create statutory authority.
-- Official PAGASA, PHIVOLCS, MGB and other competent-agency products retain their meaning and authority.
-
-## Local development
-
-Requirements: Node.js **26.x** and npm. A configured Supabase project is required; there is no demo mode.
+## Apply & open the PR (two minutes)
 
 ```bash
-npm ci
-cp .env.example .env
-# Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY for a City-approved
-# development or training project. Do not use the production project for training.
-npm run dev
+cd ormoc-drrmo
+git checkout main && git pull
+git checkout -b feat/systems-diagnosis-report-nav
+
+# copy bundle files into the working tree
+cp -r /path/to/mode-systems-diagnosis-pr/tools ./tools
+cp -r /path/to/mode-systems-diagnosis-pr/public/styles ./public/styles
+cp /path/to/mode-systems-diagnosis-pr/public/situational-analysis-systems-diagnosis-report.pdf ./public/
+
+# apply the HTML edits (idempotent; safe to re-run)
+python tools/patch-systems-diagnosis.py
+
+# review the diff
+git diff public/systems-diagnosis.html
+
+git add public/systems-diagnosis.html public/styles tools/patch-systems-diagnosis.py         public/situational-analysis-systems-diagnosis-report.pdf
+git commit -m "feat(systems-diagnosis): Access the Report nav, guide reorder, tokens/a11y styles"
+git push -u origin feat/systems-diagnosis-report-nav
+gh pr create --title "feat(systems-diagnosis): Access the Report nav, guide reorder, style wiring" --body-file PR_BODY.md
 ```
 
-Open the Vite address printed in the terminal (normally `http://localhost:5173`).
+(If `gh` is not installed: open the branch on github.com and press “Compare & pull request”, pasting `PR_BODY.md`.)
 
-## Commands
+## Changes applied by the patch script
 
-| Command | Purpose |
-|---|---|
-| `npm run dev` | Start local development server |
-| `npm run typecheck` | Run TypeScript project checks |
-| `npm test` | Run Vitest unit and parity tests |
-| `npm run build` | Typecheck and create production build in `dist/` |
-| `npm run check` | Typecheck, unit tests and production build |
-| `npm run test:db` | Rebuild local Postgres and run SQL rule/security checks |
-| `npm run test:it` | Run PostgREST integration tests |
-| `npm run test:e2e` | Run Playwright journeys, accessibility and offline tests |
-| `npm run seed:generate` | Regenerate reference seeds from controlled workbooks |
-| `npm run seed:operational` | Generate one-time operational seed files |
+1. **“Access the Report” navigation** wired to `/situational-analysis-systems-diagnosis-report.pdf`
+   (stable URL — swap the PDF file later when v1.0 FINAL ships, no HTML change needed):
+   - accent button with `file-text` icon in the workspace nav-actions, beside *Export Action Matrix CSV*
+   - footer site-nav link after *User Guide*
+2. **Reading-guide reorder**: the “How to Read These Diagrams: Six Core Building Blocks”
+   `<details>` primer moves from before the IAT Scorecards to immediately above the
+   workbench tab strip (01 Systems Archetypes & CLDs / 02 Meadows Leverage Points → SOPs /
+   03 Behavior Over Time / 04 CResT Iceberg & 10-Chapter Matrix).
+3. **Stylesheet links** in `<head>`: `/styles/tokens.css` then `/styles/public-accessibility.css`
+   (placed before the inline `<style>` so page-specific tokens keep precedence).
 
-Database suites require the local Postgres/Supabase test environment. Integration tests additionally require the PostgREST binary. End-to-end checks require the configured local database and Playwright browsers. Never describe a suite as passed unless it has actually run.
+## Verification after deploy
 
-## Developer API reference
-
-MODE does not expose a separate custom REST API. The browser uses Supabase services directly:
-
-- **Auth:** Supabase Auth session and role-aware application bootstrapping.
-- **PostgREST:** table/view access under RLS; SQL migrations own policies and business rules.
-- **RPC:** controlled operations such as `callOnline()`/approved RPCs for authority actions.
-- **Storage:** private evidence and vault buckets through signed, time-limited URLs.
-- **Realtime:** event notifications for selected operational records; local IndexedDB remains the screen read model.
-
-See [docs/api-reference.md](docs/api-reference.md) for table flows, write/sync conventions, RPC and Storage patterns. See [docs/system-design.md](docs/system-design.md), [docs/design-system.md](docs/design-system.md), [ADRs](docs/adr/README.md), [DEPLOY.md](DEPLOY.md) and [SECURITY.md](SECURITY.md).
-
-## Project layout
-
-```
-src/components/     Shared shell, controls, accessibility and help
-src/domain/         TypeScript mirrors of SQL business rules
-src/features/       Screens by feature (public, home, assessment, library, DRRM, EOC, vault, tools, settings)
-src/lib/             Auth, Dexie, save/outbox, sync, time and configuration
-supabase/migrations/ Schema, RLS, triggers, RPCs and views
-supabase/seed/       Reference and operational seed data
-supabase/tests/      SQL rule and security tests
-reference/           Controlled workbooks, legal sources and Manual drafts
-scripts/              Seed, test, manual split and asset utilities
-docs/                 System design, design system, API and ADRs
-e2e/                  Playwright scenarios
-tests/integration/    PostgREST integration suite
-```
-
-## Release and ownership
-
-Work on an implementation branch. Keep `main` protected from direct feature changes, add/extend tests, obtain review and use the repository's release workflow. Training uses a separate Supabase project. The City Government of Ormoc owns the application code and data; changes affecting legal policy, role authority, privacy or operational thresholds require City review.
-
+- `/systems-diagnosis.html` shows *Access the Report* in the top nav → opens the PDF in a new tab.
+- “How to Read These Diagrams” renders directly above the four workbench tabs.
+- No console 404s for `/styles/tokens.css` or `/styles/public-accessibility.css`.
