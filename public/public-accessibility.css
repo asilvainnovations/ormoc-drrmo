@@ -1,0 +1,34 @@
+/* ============================================
+   MODE PLATFORM - ACCESSIBILITY CONTROLS
+   Respects system preferences and user toggles
+   ============================================ */
+
+/* Respect system reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* User toggled reduced motion (class applied by JS) */
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Dyslexia-friendly mode */
+.dyslexia-friendly {
+  font-family: 'Comic Sans MS', 'OpenDyslexic', 'Arial', sans-serif;
+  letter-spacing: 0.05em;
+  word-spacing: 0.1em;
+  line-height: 1.8;
+}
