@@ -27,6 +27,7 @@ export const EOC_TABS = [
   { to: '/eoc/coordination', label: 'Coordination', tip: 'Team messages, check-ins and the check-in call for the current activation, and all conversations' },
   { to: '/eoc/map', label: 'Map', tip: 'Geo-COP: live operational layers, barangay status, reference maps, EOC points and uploaded GIS layers' },
   { to: '/eoc/hazard-maps', label: 'Hazard Maps', tip: 'City hazard-map sheets and map interpretation tools for barangay-level reference' },
+  { to: '/eoc/georam', label: 'GeoRaM', tip: 'Geospatial and Rapid Mapping intelligence: hazard exposure, CSWD service districts and evacuation-centre inventory' },
   { to: '/eoc/risk', label: 'Risk', tip: 'City Risk Picture: the QRE risk matrix with the reason for each rank, the integrated risk register and the Ten-Year Plan risk profile' },
   { to: '/eoc/barangays', label: 'Barangays', tip: 'All 85 barangays by cluster, coloured by their latest report. Tap one to record a status' },
   { to: '/eoc/plans', label: 'Scenarios', tip: 'EOC modules each contingency plan switches on (Manual Figure 1.7), and each plan’s contingency plan template' },

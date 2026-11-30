@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { cornersToPixel, distance, polygonArea, toUtm51 } from './geodesy';
 import { HAZARD_MAPS } from './hazardMaps';
 import { CITY_REFERENCE_MAPS } from './referenceMaps';
+import { CONTEXT_MAPS } from './contextMaps';
 import { classify, classOf, exposureSummary, type ThemeData } from './themes';
 
 describe('geodesy', () => {
@@ -117,5 +118,31 @@ describe('nearest EOC places', () => {
     expect(n[0]!.id).toBe('near');
     expect(n[0]!.km).toBeLessThan(0.1);
     expect(GEOANALYTICS_URL.startsWith('https://geoanalytics.georisk.gov.ph')).toBe(true);
+  });
+});
+
+
+describe('GeoRaM service network dimensions', () => {
+  it('keeps CSWD service districts independent from operational cluster ids', async () => {
+    const { CSWD_DISTRICTS, getCSWDDistrict } = await import('../cswdDistricts');
+    expect(CSWD_DISTRICTS).toHaveLength(6);
+    expect(CSWD_DISTRICTS.reduce((n, district) => n + district.barangays.length, 0)).toBe(85);
+    expect(getCSWDDistrict('Alta Vista')?.code).toBe('District 5');
+    expect(getCSWDDistrict('Unknown Barangay')).toBeNull();
+  });
+
+  it('preserves verification states for the evacuation-centre inventory', async () => {
+    const { CITY_LIST, OPEN_AREAS } = await import('@/data/evacuationSites');
+    expect(CITY_LIST.every((site) => site.code && site.psgc && site.lat && site.lng)).toBe(true);
+    expect(OPEN_AREAS.every((site) => site.cautions.length > 0 && site.basis.length > 0)).toBe(true);
+    expect(OPEN_AREAS.every((site) => site.role)).toBe(true);
+  });
+
+  it('keeps all hazard and context overlays with source and accuracy metadata', () => {
+    for (const layer of [...HAZARD_MAPS, ...CONTEXT_MAPS]) {
+      expect(layer.source.length).toBeGreaterThan(10);
+      expect(layer.custodian.length).toBeGreaterThan(3);
+      expect(layer.accuracy_m).toBeGreaterThan(0);
+    }
   });
 });
