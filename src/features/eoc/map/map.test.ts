@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { cornersToPixel, distance, polygonArea, toUtm51 } from './geodesy';
 import { HAZARD_MAPS } from './hazardMaps';
 import { CITY_REFERENCE_MAPS } from './referenceMaps';
+import { CONTEXT_MAPS } from './contextMaps';
 import { classify, classOf, exposureSummary, type ThemeData } from './themes';
 
 describe('geodesy', () => {

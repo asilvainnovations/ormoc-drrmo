@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Activity, AlertTriangle, Building2, MapPinned, ShieldCheck, Users, Waves } from 'lucide-react';
+import { Activity, AlertTriangle, Building2, Layers3, MapPinned, ShieldCheck, Users, Waves } from 'lucide-react';
 import { db } from '@/lib/db';
 import { Badge, Notice, PageHeader, Section, Select, Tabs } from '@/components/ui';
 import { EOC_TABS } from './labels';
@@ -98,8 +98,8 @@ export function GeoRaMPage() {
       <PageHeader title="GeoRaM Intelligence" subtitle="Geospatial and Rapid Mapping intelligence for Ormoc City DRRM and EOC coordination." />
       <Tabs items={EOC_TABS} />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Metric icon={MapPin} label="Barangay boundaries" value={boundaryStatus === 'loaded' ? String(barangays.length) : boundaryStatus === 'loading' ? 'Loading' : 'Unavailable'} detail="OCHA COD-AB · PSGC keyed" />
-        <Metric icon={LayersIcon} label="Hazard/context layers" value={String(HAZARD_MAPS.length + CONTEXT_MAPS.length)} detail="Georeferenced map-sheet overlays" />
+        <Metric icon={MapPinned} label="Barangay boundaries" value={boundaryStatus === 'loaded' ? String(barangays.length) : boundaryStatus === 'loading' ? 'Loading' : 'Unavailable'} detail="OCHA COD-AB · PSGC keyed" />
+        <Metric icon={Layers3} label="Hazard/context layers" value={String(HAZARD_MAPS.length + CONTEXT_MAPS.length)} detail="Georeferenced map-sheet overlays" />
         <Metric icon={Users} label="CSWD districts" value="6" detail="Separate from CDRRMO clusters" />
         <Metric icon={ShieldCheck} label="Verified GIS layers" value={String(verifiedLayers)} detail={pendingPoints + ' points still need field validation'} />
       </div>
