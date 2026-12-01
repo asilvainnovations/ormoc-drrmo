@@ -170,101 +170,40 @@ const GUIDANCE: Guidance[] = [
   },
 ];
 
-function normalise(value: string): string {
-  return value.toLocaleLowerCase('en').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9-]+/g, ' ').trim();
-}
-
-export function matchGuidance(question: string): Guidance | null {
-  const q = normalise(question);
-  if (!q) return null;
-  const scored = GUIDANCE.map((item) => {
-    let score = 0;
-    for (const term of item.terms) {
-      const normalTerm = normalise(term);
-      if (q.includes(normalTerm)) score += normalTerm.includes(' ') ? 4 : 2;
-    }
-    return { item, score };
-  }).filter((row) => row.score > 0).sort((a, b) => b.score - a.score);
-  return scored[0]?.item ?? null;
-}
-
-function textScore(query: string, text: string): number {
-  const q = normalise(query);
-  const haystack = normalise(text);
-  if (!q || !haystack) return 0;
-  if (haystack.includes(q)) return 20 + q.length / 10;
-  const words = q.split(/\s+/).filter((word) => word.length > 1);
-  return words.reduce((score, word) => score + (haystack.includes(word) ? (word.length > 3 ? 2 : 1) : 0), 0);
-}
-
 async function findLocalReferences(question: string): Promise<SearchHit[]> {
-  const [documents, templates, forms] = await Promise.all([
-    db.moo_documents.toArray(),
-    db.protocol_templates.toArray(),
-    db.form_templates.toArray(),
+  const [documents, templates, forms, vault] = await Promise.all([
+    db.moo_documents.toArray(), db.protocol_templates.toArray(), db.form_templates.toArray(), db.vault_documents.toArray(),
   ]);
   const hits: Array<SearchHit & { score: number }> = [];
-
-  for (const doc of documents) {
-    const score = textScore(question, [doc.code, doc.title, doc.manual, ...(doc.aliases ?? [])].join(' '));
-    if (score >= 2) hits.push({
-      score, kind: 'manual', title: doc.code + ' — ' + doc.title,
-      detail: 'Manual section · ' + doc.manual, to: '/library/doc/' + doc.id,
-    });
-  }
-  for (const template of templates.filter((item) => item.status !== 'retired')) {
-    const score = textScore(question, [template.code, template.title, template.sop_ref ?? '', template.process_owner ?? ''].join(' '));
-    if (score >= 2) {
-      const workflow = templateIsWorkflow(template);
-      hits.push({
-        score, kind: workflow ? 'workflow' : 'protocol',
-        title: template.code + ' — ' + template.title,
-        detail: (workflow ? 'Workflow' : 'Protocol') + ' · ' + (template.sop_ref ?? 'Controlling SOP not listed'),
-        to: (workflow ? '/drrm' : '/drrm/protocols') + '?open=' + encodeURIComponent(template.code),
-      });
-    }
-  }
-  for (const form of forms.filter((item) => item.status !== 'retired')) {
-    const score = textScore(question, [form.code, form.title].join(' '));
-    if (score >= 2) hits.push({
-      score, kind: 'form', title: form.code + ' — ' + form.title,
-      detail: 'DRRM form', to: '/drrm/forms?open=' + encodeURIComponent(form.code),
-    });
-  }
-  return hits.sort((a, b) => b.score - a.score).slice(0, 5).map(({ score: _score, ...hit }) => hit);
+  const scoreText = (text: string) => {
+    const q = normalise(question), hay = normalise(text);
+    if (!q || !hay) return 0;
+    return (hay.includes(q) ? 10 : 0) + q.split(/\\s+/).filter((w) => w.length > 1 && hay.includes(w)).length * 2;
+  };
+  for (const d of documents) { const score = scoreText([d.code,d.title,d.manual,...(d.aliases ?? [])].join(' ')); if (score >= 2) hits.push({score,kind:'manual',title:d.code+' — '+d.title,detail:'Manual catalogue · '+d.manual+' · '+d.status,to:'/library/doc/'+d.id}); }
+  for (const t of templates.filter(x => x.status !== 'retired')) { const score=scoreText([t.code,t.title,t.sop_ref??'',t.process_owner??'',t.purpose??'',t.trigger_text??''].join(' ')); if(score>=2){const wf=templateIsWorkflow(t);hits.push({score,kind:wf?'workflow':'protocol',title:t.code+' — '+t.title,detail:(wf?'Workflow':'Protocol')+' · '+(t.sop_ref??'Controlling SOP not listed'),to:(wf?'/drrm':'/drrm/protocols')+'?open='+encodeURIComponent(t.code)});} }
+  for (const f of forms.filter(x => x.status !== 'retired')) {const score=scoreText([f.code,f.title,f.purpose??''].join(' '));if(score>=2)hits.push({score,kind:'form',title:f.code+' — '+f.title,detail:'DRRM form catalogue',to:'/drrm/forms?open='+encodeURIComponent(f.code)});}
+  for (const d of vault.filter(x => x.status !== 'superseded')) {const score=scoreText([d.title,d.doc_number??'',d.issuer??'',d.summary??'',d.ref_key??''].join(' '));if(score>=2)hits.push({score,kind:'vault',title:d.title,detail:[d.issuer,d.doc_number,d.doc_date,d.status].filter(Boolean).join(' · '),to:'/vault/d/'+d.id});}
+  return hits.sort((a,b)=>b.score-a.score).slice(0,5).map(({score:_s,...h})=>h);
 }
 
 async function makeAnswer(question: string): Promise<Message> {
-  const guidance = matchGuidance(question);
-  let links: SearchHit[] = [];
-  try {
-    links = await findLocalReferences(question);
-  } catch {
-    // Curated guidance can still answer common platform questions without the local catalogue.
-  }
-  if (guidance) {
-    const suggested: SearchHit[] = guidance.route ? [{
-      title: guidance.routeLabel ?? guidance.title,
-      detail: 'Open the relevant MODE page', to: guidance.route, kind: 'manual',
-    }] : [];
-    return {
-      id: 'a-' + Date.now(), role: 'assistant', text: guidance.answer,
-      links: [...suggested, ...links.filter((hit) => hit.to !== guidance.route)].slice(0, 5),
-      source: 'Curated MODE guidance and, where available, matching items from this device’s local catalogue.',
-    };
-  }
-  if (links.length) {
-    return {
-      id: 'a-' + Date.now(), role: 'assistant',
-      text: 'I found ' + links.length + ' matching item' + (links.length === 1 ? '' : 's') + ' in the Manual, workflow, protocol or form catalogue stored on this device. Open a result to review its current status and source.',
-      links,
-      source: 'Local IndexedDB catalogue. Results are limited to records available to your account on this device.',
-    };
-  }
+  const evidence = await searchLocalKnowledge(question, 5);
+  if (evidence.length) return {
+    id:'a-'+Date.now(), role:'assistant',
+    text:'Retrieved passages are shown below from documents indexed on this browser. Check the cited document, approval status and effective date before applying the text.',
+    evidence, source:'Deterministic browser-local document search · IndexedDB · No external AI service.',
+  };
+  const catalogue = await findLocalReferences(question);
+  if (catalogue.length) return {
+    id:'a-'+Date.now(), role:'assistant',
+    text:'NO MATCH FOUND for document evidence. These catalogue entries may help locate a source, but their titles are not evidence of what the documents say.',
+    links:catalogue, source:'No supporting passage found in the local index.', noMatch:true,
+  };
   return {
-    id: 'a-' + Date.now(), role: 'assistant',
-    text: 'I could not confirm that from the local guidance or the records currently available on this device. Try a module name (Today, Validation, EOC, DRRM, Library or Settings), a Manual code, an SOP reference, or a form code. For a decision or interpretation not covered by the approved Manual, check with the responsible City office.',
-    source: 'No matching local source found. MODE Intelligence does not invent policy or legal answers.',
+    id:'a-'+Date.now(), role:'assistant',
+    text:'NO MATCH FOUND. The local document index contains no passage supporting an answer. Do not infer a policy or procedure. Refer the question to the responsible City Office, division or unit for confirmation.',
+    source:'No supporting text found in the browser-local index. No external source was consulted.', noMatch:true,
   };
 }
 
