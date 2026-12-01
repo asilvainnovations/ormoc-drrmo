@@ -94,8 +94,9 @@ export function findSectionHeading(body: string, queryTokens: string[]): string 
   const lower = body.toLocaleLowerCase('en');
   const positions = queryTokens.map((token) => lower.indexOf(token)).filter((index) => index >= 0);
   if (!positions.length) return undefined;
-  const before = body.slice(0, Math.min(...positions));
-  const headings = [...before.matchAll(/^#{1,6}\s+(.+)$/gm)];
+  const firstMatch = Math.min(...positions);
+  const headings = [...body.matchAll(/^#{1,6}\\s+(.+)$/gm)]
+    .filter((heading) => (heading.index ?? Number.POSITIVE_INFINITY) <= firstMatch);
   const lastHeading = headings[headings.length - 1];
   return lastHeading?.[1]?.trim();
 }
