@@ -190,7 +190,7 @@ export async function searchLocalKnowledge(question: string, limit = 6): Promise
   const all = await indexDb.documents.toArray();
   const scored: LocalKnowledgeHit[] = [];
   for (const doc of all) {
-    if (doc.status !== 'approved') continue;
+    if (doc.status !== 'approved' || doc.source === 'import') continue;
     const score = scoreLocalDocument(question, doc);
     if (!score) continue;
     scored.push({ doc, score, excerpt: excerptFor(doc.body, searchTokens), summary: extractiveSummary(doc.body, searchTokens), section: findSectionHeading(doc.body, searchTokens) });
@@ -219,11 +219,11 @@ export async function listImportedDocuments(): Promise<LocalKnowledgeDoc[]> {
 export async function markImportedDocumentApproved(id: string): Promise<void> {
   const doc = await indexDb.documents.get(id);
   if (!doc || doc.source !== 'import') throw new Error('Imported document not found.');
-  await indexDb.documents.update(id, { status: 'approved' });
+  await indexDb.documents.update(id, { status: 'locally-reviewed-unverified' });
 }
 export async function getKnowledgeStats() {
   const docs = await indexDb.documents.where('status').equals('approved').toArray();
-  return { count: docs.length, characters: docs.reduce((sum, d) => sum + d.body.length, 0) };
+  const evidenceDocs = docs.filter((doc) => doc.source !== 'import');\n  return { count: evidenceDocs.length, characters: evidenceDocs.reduce((sum, d) => sum + d.body.length, 0) };
 }
 export async function clearImportedDocuments() {
   await indexDb.documents.where('source').equals('import').delete();
