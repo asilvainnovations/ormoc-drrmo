@@ -211,7 +211,8 @@ async function findLocalReferences(question: string): Promise<SearchHit[]> {
 async function makeAnswer(question: string): Promise<Message> {
   // Rebuild the local index from the current device copy before every answer so
   // stale or newly unapproved source records cannot remain in the evidence set.
-  await refreshManualIndex();\n  const [evidence, links] = await Promise.all([
+  await refreshManualIndex();
+  const [evidence, links] = await Promise.all([
     searchLocalKnowledge(question, 5),
     findLocalReferences(question),
   ]);
