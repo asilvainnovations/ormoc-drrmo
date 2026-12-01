@@ -1,35 +1,297 @@
-# ADR-049: GeoRaM intelligence and service-delivery overlays
+# ADR-049: EOC Geospatial Risk Assessment & Mapping Intelligence
+
+## Purpose
+Develop a GeoRaM (Geospatial Risk Assessment & Mapping) Intelligence module within the Emergency Operations Center (EOC) feature that integrates existing MODE geospatial assets and service-delivery datasets to support operational awareness, hazard intelligence, and emergency planning.
+
+GeoRaM shall function as an analytical and visualization layer built upon validated local datasets. It must not introduce speculative geospatial analytics, inferred risk ratings, or unvalidated service-area modelling.
 
 - Status: Proposed
-- Date: 30 November 2026
-- Scope: EOC geospatial intelligence and rapid mapping
+- Date: 1 December 2026
 
 ## Context
 
-MODE already provides the City Geo-COP (MapLibre/PMTiles), 85 OCHA COD-AB barangay polygons keyed by PSGC, georeferenced image overlays for hazards, slope, topography and poblacion zoning, DDRiVE reference tables, CSWD district assignments, Geo-COP points/layers and an evacuation-centre inventory. The separate QGIS-MODE Git repository is a fork of the upstream QGIS desktop GIS source; it is not a ready-to-consume Ormoc GIS API or a collection of validated City layers.
+MODE already provides:
 
-The supplied GeoJSON contains six Independent Component City features and does not contain Ormoc barangays. The two supplied QGIS elevation/settlement map images are cartographic images, not editable GIS layers. Neither source can be used to calculate Ormoc-specific exposure or service catchments.
+City Geo-COP powered by MapLibre and PMTiles
+OCHA COD-AB operational barangay boundaries (85 barangays) keyed by PSGC
+Georeferenced hazard overlays
+Slope overlays
+Topographic overlays
+Poblacion zoning overlays
+DDRiVE reference datasets
+CSWD district assignments
+Geo-COP operational points and layers
+Evacuation-centre inventory datasets
 
-## Decision
+The separate QGIS-MODE repository is a fork of the upstream QGIS Desktop GIS source code. It is not:
 
-1. Add an EOC GeoRaM page that connects existing local datasets and provides views for hazard exposure, CSWD service-district coverage, evacuation-centre inventory and zoning/terrain references.
-2. Retain the OCHA 85-barangay polygon GeoJSON as operational barangay geometry and PSGC as the spatial join key.
-3. Keep CSWD districts independent from CDRRMO operational/hazard-response clusters. Do not overwrite or reinterpret `barangays.cluster_id`.
-4. Read existing DDRiVE, barangay reports, Geo-COP point/layer and evacuation-centre tables from Dexie; no new parallel tables are introduced.
-5. Display City-listed evacuation centres with their actual inventory verification state. `field_verified` confirms inventory details were checked; it is not a safety or structural certification. Open areas are candidate survey leads, not designated centres.
-6. Keep hazard, slope, topography and zoning image overlays with existing source, custodian, issue date, scale and fit-accuracy metadata. Zoning coverage is limited to the mapped poblacion.
-7. Do not georeference the two supplied QGIS map images by visual estimate. Keep them as visual references until original geospatial data or a documented control-point fit is available.
-8. Provide source and validation-state messaging. Missing data remain unknown/not assessed; no auto-evacuation trigger, warning, routing result or suitability rating is created.
+An Ormoc GIS API
+An authoritative local geospatial database
+A repository of validated City GIS layers
 
-## Future extension gates
+The supplied GeoJSON contains six Independent Component City polygons and does not include Ormoc barangay geometries.
 
-- Road travel-time catchments require City-validated road centrelines, bridge/road condition, access restrictions, speed assumptions and travel modes.
-- CSWD/CDRRMO Service Delivery Network analysis requires validated health, social welfare, evacuation, logistics, water, communications and other service facility locations, with agreed service areas and service standards.
-- Hazard/zoning suitability intersections require original CPDO/MGB/PHIVOLCS vector/raster sources, current zoning ordinance, CRS/provenance, quality checks and custodian approval. Digitised derivatives must be labelled as derived and independently validated.
-- Evacuation capacity must be derived from verified usable area, structural and hazard review, WASH/accessibility and City-endorsed standards; missing fields must not be estimated.
+The supplied QGIS elevation and settlement maps are cartographic image products only and are not editable GIS layers, vector datasets, or authoritative analytical surfaces.
 
-## Consequences
+Neither source may be used to generate Ormoc-specific exposure estimates, service catchments, routing outputs, or suitability analyses.
 
-- GeoRaM composes existing functionality without replacing the working Geo-COP or Hazard Maps tools.
-- No database migration or third-party geospatial service is required for the first increment.
-- Advanced routing and suitability are visible data gaps, not simulated capabilities.
+Scope: EOC Geospatial Risk Assessment & Mapping Intelligence
+
+## Functional Requirements
+1. EOC GeoRaM Workspace
+
+Create a dedicated GeoRaM page within the EOC module that consolidates existing operational geospatial resources and provides:
+
+Hazard exposure visualization
+Barangay-level situational awareness
+CSWD/CDRRMO service-delivery network views
+Evacuation-centre inventory views
+Terrain-reference visualizations
+Zoning-reference visualizations
+Overlay comparison tools
+Source and validation status indicators
+
+GeoRaM complements, but does not replace:
+
+Geo-COP
+Hazard Maps
+Existing operational mapping tools
+
+2. Barangay Geometry Authority
+
+Retain the OCHA 85-barangay polygon GeoJSON as the operational barangay boundary dataset.
+
+Requirements:
+
+PSGC remains the authoritative spatial join key.
+No replacement boundary dataset shall be introduced.
+No geometry simplification, redrawing, or automated boundary creation shall occur.
+3. Service Delivery Network Representation
+
+CSWD service districts and CDRRMO operational response clusters shall be treated as a unified service-delivery framework.
+
+The system shall:
+
+Display district assignments as service catchments
+Display evacuation site and open areas
+Support visualization of service relationships.
+
+If possible, the system may :
+
+Generate service catchments.
+Calculate coverage scores.
+Produce accessibility metrics.
+Simulate service performance.
+
+Such analyses require validated facility inventories, agreed service standards, operational assumptions, and custodian approval.
+
+4. Existing Data Reuse Only
+
+Read operational data directly from existing Dexie datasets, including:
+
+DDRiVE tables
+Barangay reporting datasets
+Geo-COP layers
+Geo-COP points
+Evacuation-centre inventories
+
+Requirements:
+
+No duplicate repositories.
+No shadow datasets.
+No parallel storage structures.
+No database migration.
+
+GeoRaM serves as a composition layer only.
+
+5. Evacuation Centre Intelligence
+
+Display all City-listed evacuation centres together with their inventory verification status.
+
+Definitions:
+
+field_verified
+
+Indicates that inventory information has been reviewed or validated.
+
+It does not indicate:
+
+Structural integrity
+Safety certification
+Hazard suitability
+Occupancy approval
+Regulatory compliance
+Open Areas
+
+Open areas shall be displayed as:
+
+Candidate survey locations
+Potential assessment targets
+
+Open areas shall not be represented as:
+
+Official evacuation centres
+Approved evacuation facilities
+Safe assembly areas
+
+Unless formally designated by the City.
+
+6. Hazard, Terrain and Zoning References
+
+Maintain existing image overlays for:
+
+Hazard mapping
+Slope classification
+Topography
+Poblacion zoning
+
+Each overlay must display available metadata, including:
+
+Source agency
+Data custodian
+Publication date
+Issue date
+Scale
+Coverage
+Accuracy limitations
+Fit-quality indicators
+
+The zoning overlay shall clearly indicate that coverage is limited to mapped poblacion areas.
+
+7. Georeferencing Controls
+
+The supplied QGIS elevation and settlement map images must remain reference images only.
+
+The system shall not:
+
+Georeference by visual approximation.
+Stretch imagery to fit local boundaries.
+Generate analytical layers from images.
+Extract coordinates through estimation.
+
+These images may only become operational layers when:
+
+Original geospatial datasets are obtained; or
+A documented and validated control-point workflow is completed.
+8. Transparency and Validation Messaging
+
+Every GeoRaM view shall clearly communicate:
+
+Data source
+Validation status
+Custodian
+Currency
+Known limitations
+
+Rules:
+
+Missing data remains "Unknown" or "Not Assessed."
+Validation status must never be implied.
+Confidence levels must never be fabricated.
+
+The system shall not generate:
+
+Automatic evacuation triggers
+Warning levels
+Risk scores
+Routing recommendations
+Suitability ratings
+
+Without validated methodologies and official approval.
+
+9. Travel-Time and Accessibility Analysis
+
+Road-based catchment analysis shall be disabled unless all required inputs are available and approved.
+
+Minimum prerequisites include:
+
+Validated road centerlines
+Current bridge status
+Current road-condition information
+Access restrictions
+Travel-mode assumptions
+Approved travel-speed models
+
+Until these prerequisites exist, GeoRaM shall identify this capability as a data gap.
+
+10. Hazard and Zoning Suitability Analysis
+
+Hazard, zoning, and land-suitability intersections shall only be enabled when authoritative datasets are available, including:
+
+CPDO datasets (
+MGB datasets
+PHIVOLCS datasets
+Current zoning ordinances
+CRS definitions
+Provenance records
+Quality assurance documentation
+Custodian approval
+
+Any derived or digitized layer must:
+
+Be labeled as "Derived Data."
+Include derivation methodology.
+Undergo independent validation prior to operational use.
+11. Evacuation Capacity Assessment
+
+Evacuation-capacity calculations shall only use verified fields.
+
+Capacity estimation requires:
+
+Usable floor area verification
+Structural review
+Hazard review
+WASH assessment
+Accessibility assessment
+City-approved occupancy standards
+
+The system shall never estimate missing values.
+
+When required fields are unavailable, capacity shall be displayed as:
+
+"Unknown - Verification Required."
+
+## Data Governance Principles
+Authoritative local datasets take precedence over external references.
+All outputs must remain traceable to their source datasets.
+Unknown data must remain unknown.
+Verification status is not safety certification.
+Derived products must be clearly identified.
+GeoRaM supports decision-making but does not automate decisions.
+First Increment Deliverables
+
+## Included
+GeoRaM EOC workspace
+Hazard exposure views
+Barangay overlays
+CSWD/CDRRMO network views
+Evacuation-centre inventory views
+Terrain and zoning references
+Metadata and validation indicators
+Existing Dexie dataset integration
+Geo-COP interoperability
+Explicitly Excluded
+New databases
+Data migration
+Third-party GIS services
+AI-generated risk ratings
+Service-area modelling
+Travel-time modelling
+Suitability analysis
+Automated warnings
+Automated evacuation recommendations
+Simulated analytics
+
+## Success Criteria
+
+The GeoRaM module is successful when it:
+
+Reuses existing validated MODE geospatial assets.
+Provides a unified operational geospatial intelligence workspace.
+Preserves source attribution and validation status.
+Avoids speculative analytics and inferred outputs.
+Clearly exposes data gaps and validation limitations.
+Requires no external GIS services, database migrations, or new geospatial infrastructure for Phase 1.
+
+## Guiding Principle: 
+GeoRaM is an operational intelligence and visualization layer built on validated local datasets. It reveals information, evidence, provenance, and gaps, but does not invent, estimate, simulate, or certify what the data does not explicitly support.
