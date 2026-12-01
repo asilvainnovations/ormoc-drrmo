@@ -209,7 +209,9 @@ async function findLocalReferences(question: string): Promise<SearchHit[]> {
 }
 
 async function makeAnswer(question: string): Promise<Message> {
-  // Rebuild the local index from the current device copy before every answer so\n  // stale or newly unapproved source records cannot remain in the evidence set.\n  await refreshManualIndex();\n  const [evidence, links] = await Promise.all([
+  // Rebuild the local index from the current device copy before every answer so
+  // stale or newly unapproved source records cannot remain in the evidence set.
+  await refreshManualIndex();\n  const [evidence, links] = await Promise.all([
     searchLocalKnowledge(question, 5),
     findLocalReferences(question),
   ]);
@@ -309,7 +311,7 @@ function LocalSourcesPanel() {
   const refresh = async () => {
     setBusy(true); setError('');
     try { await refreshManualIndex(); await refreshStats(); }
-    catch { setError('Manual index refresh failed. Check that the local Manual database has finished loading.'); }
+    catch { setError('Source index refresh failed. Check that the local Manual database has finished loading.'); }
     finally { setBusy(false); }
   };
   const importFiles = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -336,7 +338,7 @@ function LocalSourcesPanel() {
     <div className="rounded-sheet border border-line bg-paper p-4">
       <div className="flex items-center justify-between"><h3 className="font-display font-bold">Browser knowledge index</h3><ShieldCheck className="h-5 w-5 text-action" /></div>
       <p className="mt-2 text-sm text-muted">Searchable approved documents: <strong>{stats.count}</strong><br />Indexed characters: <strong>{stats.characters.toLocaleString()}</strong></p>
-      <button type="button" onClick={refresh} disabled={busy} className="mt-3 min-h-10 rounded-control bg-action px-3 text-sm font-semibold text-on-action disabled:opacity-40">Refresh approved Manual index</button>
+      <button type="button" onClick={refresh} disabled={busy} className="mt-3 min-h-10 rounded-control bg-action px-3 text-sm font-semibold text-on-action disabled:opacity-40">Refresh approved source index</button>
       <label className="mt-4 block text-sm font-semibold">Import a local document
         <input className="mt-2 block w-full text-sm" type="file" multiple accept=".pdf,.txt,.md,.csv,.html,.htm,text/plain,text/html,application/pdf" onChange={importFiles} />
       </label>
