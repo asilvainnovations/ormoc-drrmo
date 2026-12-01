@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { excerptFor, scoreLocalDocument, extractTextFromHtml, findSectionHeading } from './localKnowledge';
+import { excerptFor, scoreLocalDocument, extractTextFromHtml, findSectionHeading, extractiveSummary } from './localKnowledge';
 
 const source = {
   title: 'EOC Activation and Escalation',
@@ -27,6 +27,12 @@ describe('browser-local MODE retrieval', () => {
     const excerpt = excerptFor(source.body, ['activated', 'authority']);
     expect(excerpt).toContain('activated');
     expect(excerpt).toContain('approved City EOC Executive Order');
+  });
+
+  it('summarises by selecting only verbatim matching source sentences', () => {
+    const summary = extractiveSummary(source.body, ['activation', 'authority']);
+    expect(summary).toContain('The EOC activation process requires');
+    expect(summary).toContain('The designated authority determines');
   });
 
   it('returns the nearest Markdown section heading for a citation', () => {
