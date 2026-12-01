@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, ArrowRight, BookOpen, Bot, CheckCircle2, CircleHelp, ClipboardCheck,
-  FileText, ListChecks, MessageCircle, RadioTower, Search, Send, Settings, Sparkles,
-  X, type LucideIcon,
+  Database, FileText, ListChecks, MessageCircle, RadioTower, Search, Send, Settings, ShieldCheck, Sparkles,
+  Trash2, X, type LucideIcon,
 } from 'lucide-react';
 import { db } from '@/lib/db';
 import { canUseVault } from '@/features/vault/access';
@@ -170,6 +170,24 @@ const GUIDANCE: Guidance[] = [
     routeLabel: 'Open Settings',
   },
 ];
+
+// Retained as a small deterministic matching helper for existing tests and
+// catalogue-level navigation. It is deliberately not used to answer policy
+// questions: those require a passage from the approved local document index.
+const normalise = (value: string) => value.toLocaleLowerCase('en').normalize('NFKD')
+  .replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+export function matchGuidance(question: string): Guidance | null {
+  const q = normalise(question);
+  if (!q) return null;
+  const words = q.split(/\\s+/).filter((word) => word.length > 2);
+  const ranked = GUIDANCE.map((item) => {
+    const terms = item.terms.map(normalise);
+    const score = terms.reduce((total, term) => total + (q.includes(term) ? 4 : 0), 0)
+      + words.filter((word) => terms.some((term) => term.includes(word))).length;
+    return { item, score };
+  }).sort((a, b) => b.score - a.score);
+  return ranked[0]?.score >= 4 ? ranked[0].item : null;
+}
 
 async function findLocalReferences(question: string): Promise<SearchHit[]> {
   const [documents, templates, forms, vault] = await Promise.all([
