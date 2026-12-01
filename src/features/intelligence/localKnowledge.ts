@@ -40,7 +40,8 @@ export async function readFileText(file: File): Promise<string> {
       const text = await page.getTextContent();
       pages.push('[Page ' + pageNo + '] ' + text.items.map((item) => 'str' in item ? item.str : '').join(' '));
     }
-    return pages.join('\n');
+    return pages.join('
+');
   }
   throw new Error('This importer supports PDF, TXT, Markdown, CSV and HTML. Export Office documents to PDF or text before importing.');
 }
@@ -124,7 +125,15 @@ export async function importLocalDocuments(files: File[]): Promise<number> {
   await indexDb.documents.bulkPut(docs);
   return docs.length;
 }
-export async function listImportedDocuments(): Promise<LocalKnowledgeDoc[]> {\n  return indexDb.documents.where('source').equals('import').toArray();\n}\nexport async function markImportedDocumentApproved(id: string): Promise<void> {\n  const doc = await indexDb.documents.get(id);\n  if (!doc || doc.source !== 'import') throw new Error('Imported document not found.');\n  await indexDb.documents.update(id, { status: 'approved' });\n}\nexport async function getKnowledgeStats() {
+export async function listImportedDocuments(): Promise<LocalKnowledgeDoc[]> {
+  return indexDb.documents.where('source').equals('import').toArray();
+}
+export async function markImportedDocumentApproved(id: string): Promise<void> {
+  const doc = await indexDb.documents.get(id);
+  if (!doc || doc.source !== 'import') throw new Error('Imported document not found.');
+  await indexDb.documents.update(id, { status: 'approved' });
+}
+export async function getKnowledgeStats() {
   const docs = await indexDb.documents.where('status').equals('approved').toArray();
   return { count: docs.length, characters: docs.reduce((sum, d) => sum + d.body.length, 0) };
 }
