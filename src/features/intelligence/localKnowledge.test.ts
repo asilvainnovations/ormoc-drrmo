@@ -4,7 +4,7 @@ import { excerptFor, scoreLocalDocument, extractTextFromHtml } from './localKnow
 const source = {
   title: 'EOC Activation and Escalation',
   locator: 'Integrated Manual · Chapter 4 · Approved Version 3',
-  body: 'The Emergency Operations Center shall be activated in accordance with the approved City EOC Executive Order. The designated authority determines the operational level and records the decision in the EOC logbook.',
+  body: 'The EOC activation process requires the Emergency Operations Center to be activated in accordance with the approved City EOC Executive Order. The designated authority determines the operational level and records the decision in the EOC logbook.',
 };
 
 describe('browser-local MODE retrieval', () => {
