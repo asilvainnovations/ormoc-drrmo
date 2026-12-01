@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { excerptFor, scoreLocalDocument, extractTextFromHtml, findSectionHeading, extractiveSummary, expandQueryTokens } from './localKnowledge';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { excerptFor, scoreLocalDocument, extractTextFromHtml, findSectionHeading, extractiveSummary, expandQueryTokens, refreshManualIndex, searchLocalKnowledge } from './localKnowledge';\nimport { db } from '@/lib/db';
 
 const source = {
   title: 'EOC Activation and Escalation',
@@ -54,7 +54,30 @@ The EOC activation process is described here.`;
     expect(scoreLocalDocument('Can I switch the EOC level without internet?', source)).toBeGreaterThan(0);
   });
 
-  it('rejects passages with insufficient query-term coverage', () => {
+
+  it('indexes only approved protocols, workflows and forms alongside the approved Manual', async () => {
+    await Promise.all([db.moo_documents.clear(), db.moo_versions.clear(), db.protocol_templates.clear(),
+      db.protocol_steps.clear(), db.form_templates.clear()]);
+    await db.protocol_templates.bulkPut([
+      { id: 'p-approved', version: 1, code: 'SOP-TEST-P', title: 'Flood Response Protocol', purpose: 'Coordinate immediate flood response', trigger_text: 'Official flood warning', owner_role: 'eoc_manager', category: 'eoc', status: 'approved', template_rev: 2, kind: 'protocol', sop_ref: 'SOP 4-01', process_owner: 'CDRRMO Operations' },
+      { id: 'w-approved', version: 1, code: 'WF-TEST', title: 'Recovery Planning Cycle', purpose: 'Coordinate recovery planning across offices', trigger_text: null, owner_role: 'cdrrmo_head', category: 'recovery', status: 'approved', template_rev: 1, kind: 'workflow' },
+      { id: 'p-draft', version: 1, code: 'SOP-DRAFT', title: 'Draft Tsunami Procedure', purpose: 'Unapproved test content', trigger_text: null, owner_role: 'eoc_manager', category: 'eoc', status: 'draft', template_rev: 1, kind: 'protocol' },
+    ]);
+    await db.protocol_steps.put({ id: 'step-p1', version: 1, template_id: 'p-approved', seq: 1, instruction: 'Confirm the official flood warning and notify the EOC Manager.', is_critical: true, requires_note: true, due_offset_minutes: null });
+    await db.form_templates.put({ id: 'f-approved', version: 1, code: 'FRM-TEST', title: 'Flood Impact Report', purpose: 'Record verified flood impacts', document_id: null, schema: { fields: [{ key: 'barangay', label: 'Affected barangay', type: 'text', required: true }] }, status: 'approved', rev: 1 });
+    await db.form_templates.put({ id: 'f-draft', version: 1, code: 'FRM-DRAFT', title: 'Draft Evacuee Register', purpose: 'Draft only', document_id: null, schema: { fields: [] }, status: 'draft', rev: 1 });
+
+    await refreshManualIndex();
+    const protocol = await searchLocalKnowledge('What does the flood response protocol require?', 5);
+    const workflow = await searchLocalKnowledge('How is recovery planning coordinated across offices?', 5);
+    const form = await searchLocalKnowledge('Where is the flood impact report form?', 5);
+    const draft = await searchLocalKnowledge('Draft tsunami procedure', 5);
+    expect(protocol.some((hit) => hit.doc.source === 'protocol' && hit.doc.body.includes('Confirm the official flood warning'))).toBe(true);
+    expect(workflow.some((hit) => hit.doc.source === 'workflow')).toBe(true);
+    expect(form.some((hit) => hit.doc.source === 'form' && hit.doc.status === 'approved')).toBe(true);
+    expect(draft).toHaveLength(0);
+  });
+\n  it('rejects passages with insufficient query-term coverage', () => {
     expect(scoreLocalDocument('flood landslide tsunami volcano earthquake', source)).toBe(0);
   });
 });
