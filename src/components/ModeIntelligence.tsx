@@ -179,6 +179,8 @@ const normalise = (value: string) => value.toLocaleLowerCase('en').normalize('NF
 export function matchGuidance(question: string): Guidance | null {
   const q = normalise(question);
   if (!q) return null;
+  const offlineIntent = ['offline', 'without internet', 'no internet', 'no signal'].some((term) => q.includes(term));
+  if (offlineIntent) return GUIDANCE.find((item) => item.id === 'offline') ?? null;
   const words = q.split(/\s+/).filter((word) => word.length > 2);
   const ranked = GUIDANCE.map((item) => {
     const terms = item.terms.map(normalise);
