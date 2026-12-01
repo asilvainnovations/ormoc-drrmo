@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { excerptFor, scoreLocalDocument, extractTextFromHtml, findSectionHeading, extractiveSummary, expandQueryTokens, refreshManualIndex, searchLocalKnowledge } from './localKnowledge';\nimport { db } from '@/lib/db';
 
 const source = {
