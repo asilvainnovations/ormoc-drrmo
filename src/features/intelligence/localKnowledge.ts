@@ -46,20 +46,29 @@ export async function readFileText(file: File): Promise<string> {
 export async function refreshManualIndex(): Promise<number> {
   const docs = await db.moo_documents.toArray();
   const updates: LocalKnowledgeDoc[] = [];
-  for (const d of docs) {
-    const versions = await db.moo_versions.where('document_id').equals(d.id).toArray();
-    const usable = versions.filter((v) => v.status === 'approved' || d.status !== 'approved');
-    const version = usable.sort((a, b) => (b.version ?? 0) - (a.version ?? 0))[0];
-    if (!version?.body_md?.trim()) continue;
+  for (const document of docs) {
+    // Index only the explicitly approved current version. Never silently promote
+    // an older draft/review version or expose superseded Manual text.
+    if (document.status !== 'approved' || !document.current_version_id) continue;
+    const version = await db.moo_versions.get(document.current_version_id);
+    if (!version || version.status !== 'approved' || !version.body_md?.trim()) continue;
     updates.push({
-      id: 'manual:' + d.id + ':' + version.id, source: 'manual',
-      title: d.code + ' — ' + d.title,
-      locator: [d.manual, d.code, d.title, 'Version ' + version.version].join(' · '),
-      route: '/library/doc/' + d.id, body: version.body_md, status: version.status,
+      id: 'manual:' + document.id + ':' + version.id,
+      source: 'manual',
+      title: document.code + ' — ' + document.title,
+      locator: [document.manual, document.code, document.title, 'Version ' + version.version, 'Approved'].join(' · '),
+      route: '/library/doc/' + document.id,
+      body: version.body_md,
+      status: 'approved',
       updatedAt: version.updated_at ?? version.created_at ?? new Date().toISOString(),
     });
   }
-  await indexDb.documents.bulkPut(updates);
+  // Replace the Manual portion of the index so removed, superseded or newly
+  // unapproved documents cannot remain searchable as stale evidence.
+  await indexDb.transaction('rw', indexDb.documents, async () => {
+    await indexDb.documents.where('source').equals('manual').delete();
+    if (updates.length) await indexDb.documents.bulkPut(updates);
+  });
   return updates.length;
 }
 function excerptFor(body: string, queryTokens: string[]): string {
