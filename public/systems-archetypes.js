@@ -29,7 +29,7 @@
       question: 'What will this fix do to us later, after the delay?',
       storyline: 'A problem shows up and a quick fix makes it go away for a while. The fix has a side effect that arrives later and makes the original problem return, often worse, which calls for the fix again.',
       story: [
-        'During multi-barangay floods, incident complexity rises and field teams report delays. The quickest relief is for EOC staff to direct field units themselves, so the friction eases for that operational period.',
+        'During multi-barangay floods, incident complexity rises and field teams report delays. The quickest relief is for EOC and CDRRMO staff to direct field units themselves, so the friction eases for that operational period.',
         'But each override blurs who commands in the field. Incident Commanders wait for the EOC, dispatches are duplicated, and the next event starts with more confusion than the last. IAT B6.1 (score 1, high priority) records that the ICS–EOC boundary is not yet codified.'
       ],
       look: 'The symptom dips each time the fix is applied, then comes back higher. Over time the trend rises.',
@@ -72,13 +72,13 @@
       question: 'Is a quick fix taking the place of the lasting solution?',
       storyline: 'A symptomatic solution relieves the problem quickly. A fundamental solution would solve it, but it takes longer. As the quick solution keeps working, the pressure for the fundamental one fades, and a side effect weakens the capacity to carry it out.',
       story: [
-        'Rising workload and disruptions are met with event-by-event Executive Orders and casual or job-order staff. Each order works for that event.',
+        'Rising workload and disruptions are met with event-by-event orders or instructions and casual or job-order staff. Each order works for that event.',
         'The lasting answer, an ordinance-based CDRRMO structure with plantilla positions under DBM-CSC-DILG JMC No. 2014-1, takes a Sanggunian process and a budget cycle. Every event the orders handle makes the ordinance look less urgent, and the City comes to rely on temporary arrangements.'
       ],
       look: 'The symptomatic solution rises unevenly while the fundamental solution declines: the two lines form an "X".',
       nodes: [
         { id: 'p', x: 360, y: 205, t: 'Problem symptom', o: 'Operational disruptions and workload', d: 'Peaks during events; carried by a small core staff.' },
-        { id: 's', x: 360, y: 55, t: 'Symptomatic solution', o: 'Event-by-event EOs and casual staff', d: 'Fast and familiar; renewed for each event.' },
+        { id: 's', x: 360, y: 55, t: 'Symptomatic solution', o: 'Event-by-event orders and casual staff', d: 'Fast and familiar; renewed for each event.' },
         { id: 'fs', x: 360, y: 355, t: 'Fundamental solution', o: 'Ordinance and plantilla (JMC 2014-1)', d: 'A permanent structure for the CDRRMO with funded positions.' },
         { id: 'se', x: 610, y: 205, t: 'Side effect', o: 'Less urgency for the ordinance', d: 'Temporary arrangements look sufficient, so the ordinance stalls.' }
       ],
