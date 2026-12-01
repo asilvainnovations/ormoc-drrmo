@@ -81,7 +81,7 @@ export function excerptFor(body: string, queryTokens: string[]): string {
   return (start ? '…' : '') + body.slice(start, end).trim() + (end < body.length ? '…' : '');
 }
 export function extractiveSummary(body: string, queryTokens: string[], maxSentences = 3): string {
-  const sentences = body.replace(/^#{1,6}\\s+/gm, '').split(/(?<=[.!?])\\s+|\\n{2,}/)
+  const sentences = body.replace(/^#{1,6}\s+/gm, '').split(/(?<=[.!?])\s+|\n{2,}/)
     .map((text, index) => ({ text: text.trim(), index }))
     .filter((item) => item.text.length >= 35);
   const ranked = sentences.map((item) => ({
