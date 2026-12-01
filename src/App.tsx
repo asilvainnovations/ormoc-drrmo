@@ -19,7 +19,7 @@ import { AccessibilityTools } from '@/components/AccessibilityTools';
 import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster as Sonner } from '@/components/ui/sonner';
 import { PUBLIC_PATHS, setPageMeta } from '@/lib/site';
-import { AboutPage, ContactPage, FAQPage, PolicyPage, PublicHome, PublicNotFound, SupportPage } from '@/features/public/PublicPages';
+import { AboutPage, FAQPage, PolicyPage, PublicHome, PublicNotFound, SupportPage } from '@/features/public/PublicPages';
 
 // Modules load on demand to keep the first paint small on low-end phones.
 const AssessRoutes = lazy(() => import('@/features/iat/routes'));
@@ -91,7 +91,7 @@ export function App() {
             <Route path="/about" element={<AboutPage />} />
             <Route path="/faq" element={<FAQPage />} />
             <Route path="/support" element={<SupportPage />} />
-            <Route path="/contact" element={<ContactPage />} />
+            <Route path="/contact" element={<Navigate to="/support" replace />} />
             <Route path="/policies" element={<Navigate to="/policies/privacy" replace />} />
             <Route path="/policies/:slug" element={<PolicyPage />} />
             <Route path="/login" element={<LoginPage />} />
