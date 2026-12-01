@@ -93,7 +93,7 @@ export async function refreshManualIndex(): Promise<number> {
       template.sop_ref ? 'Controlling SOP: ' + template.sop_ref : '',
       template.process_owner ? 'Process owner: ' + template.process_owner : '',
       ...steps.map((step) => 'Step ' + step.seq + ': ' + step.instruction),
-    ].filter(Boolean).join('\\n');
+    ].filter(Boolean).join('\n');
     if (!body.trim()) continue;
     updates.push({
       id: (workflow ? 'workflow:' : 'protocol:') + template.id,
