@@ -6,7 +6,7 @@ export interface LocalKnowledgeDoc {
   id: string; source: LocalKnowledgeSource; title: string; locator: string;
   route?: string; body: string; status: string; updatedAt: string; fileName?: string;
 }
-export interface LocalKnowledgeHit { doc: LocalKnowledgeDoc; score: number; excerpt: string }
+export interface LocalKnowledgeHit { doc: LocalKnowledgeDoc; score: number; excerpt: string; section?: string }
 class ModeKnowledgeDB extends Dexie {
   documents!: Table<LocalKnowledgeDoc, string>;
   constructor() {
@@ -40,8 +40,7 @@ export async function readFileText(file: File): Promise<string> {
       const text = await page.getTextContent();
       pages.push('[Page ' + pageNo + '] ' + text.items.map((item) => 'str' in item ? item.str : '').join(' '));
     }
-    return pages.join('
-');
+    return pages.join('\\n');
   }
   throw new Error('This importer supports PDF, TXT, Markdown, CSV and HTML. Export Office documents to PDF or text before importing.');
 }
@@ -58,7 +57,7 @@ export async function refreshManualIndex(): Promise<number> {
       id: 'manual:' + document.id + ':' + version.id,
       source: 'manual',
       title: document.code + ' — ' + document.title,
-      locator: [document.manual, document.code, document.title, 'Version ' + version.version, 'Approved'].join(' · '),
+      locator: [document.manual, document.chapter_no ? 'Chapter ' + document.chapter_no : null, document.area_no ? 'Area ' + document.area_no : null, document.code, document.title, 'Version ' + version.version, 'Approved'].filter(Boolean).join(' · '),
       route: '/library/doc/' + document.id,
       body: version.body_md,
       status: 'approved',
@@ -80,6 +79,14 @@ export function excerptFor(body: string, queryTokens: string[]): string {
   const start = Math.max(0, at - 170);
   const end = Math.min(body.length, start + 620);
   return (start ? '…' : '') + body.slice(start, end).trim() + (end < body.length ? '…' : '');
+}
+export function findSectionHeading(body: string, queryTokens: string[]): string | undefined {
+  const lower = body.toLocaleLowerCase('en');
+  const positions = queryTokens.map((token) => lower.indexOf(token)).filter((index) => index >= 0);
+  if (!positions.length) return undefined;
+  const before = body.slice(0, Math.min(...positions));
+  const headings = [...before.matchAll(/^#{1,6}\\s+(.+)$/gm)];
+  return headings.at(-1)?.[1]?.trim();
 }
 export function scoreLocalDocument(question: string, doc: Pick<LocalKnowledgeDoc, 'title' | 'locator' | 'body'>): number {
   const queryTokens = tokens(question);
@@ -105,7 +112,7 @@ export async function searchLocalKnowledge(question: string, limit = 6): Promise
     if (doc.status !== 'approved') continue;
     const score = scoreLocalDocument(question, doc);
     if (!score) continue;
-    scored.push({ doc, score, excerpt: excerptFor(doc.body, queryTokens) });
+    scored.push({ doc, score, excerpt: excerptFor(doc.body, queryTokens), section: findSectionHeading(doc.body, queryTokens) });
   }
   return scored.sort((a, b) => b.score - a.score).slice(0, limit);
 }
