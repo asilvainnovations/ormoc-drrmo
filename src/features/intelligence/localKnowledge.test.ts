@@ -29,7 +29,11 @@ describe('browser-local MODE retrieval', () => {
     expect(excerpt).toContain('approved City EOC Executive Order');
   });
 
-  it('strips scripts and navigation from imported HTML', () => {\n    expect(extractTextFromHtml('<html><body><nav>Menu</nav><main>Approved procedure</main><script>secret()</script></body></html>')).toBe('Approved procedure');\n  });\n\n  it('rejects passages with insufficient query-term coverage', () => {
+  it('strips scripts and navigation from imported HTML', () => {
+    expect(extractTextFromHtml('<html><body><nav>Menu</nav><main>Approved procedure</main><script>secret()</script></body></html>')).toBe('Approved procedure');
+  });
+
+  it('rejects passages with insufficient query-term coverage', () => {
     expect(scoreLocalDocument('flood landslide tsunami volcano earthquake', source)).toBe(0);
   });
 });
