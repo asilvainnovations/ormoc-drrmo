@@ -6,7 +6,7 @@ export interface LocalKnowledgeDoc {
   id: string; source: LocalKnowledgeSource; title: string; locator: string;
   route?: string; body: string; status: string; updatedAt: string; fileName?: string;
 }
-export interface LocalKnowledgeHit { doc: LocalKnowledgeDoc; score: number; excerpt: string; section?: string }
+export interface LocalKnowledgeHit { doc: LocalKnowledgeDoc; score: number; excerpt: string; summary: string; section?: string }
 class ModeKnowledgeDB extends Dexie {
   documents!: Table<LocalKnowledgeDoc, string>;
   constructor() {
@@ -80,6 +80,16 @@ export function excerptFor(body: string, queryTokens: string[]): string {
   const end = Math.min(body.length, start + 620);
   return (start ? '…' : '') + body.slice(start, end).trim() + (end < body.length ? '…' : '');
 }
+export function extractiveSummary(body: string, queryTokens: string[], maxSentences = 3): string {
+  const sentences = body.replace(/^#{1,6}\\s+/gm, '').split(/(?<=[.!?])\\s+|\\n{2,}/)
+    .map((text, index) => ({ text: text.trim(), index }))
+    .filter((item) => item.text.length >= 35);
+  const ranked = sentences.map((item) => ({
+    ...item,
+    score: queryTokens.reduce((total, token) => total + (norm(item.text).includes(token) ? 1 : 0), 0),
+  })).filter((item) => item.score > 0).sort((a, b) => b.score - a.score || a.index - b.index).slice(0, maxSentences);
+  return ranked.sort((a, b) => a.index - b.index).map((item) => item.text).join(' ');
+}
 export function findSectionHeading(body: string, queryTokens: string[]): string | undefined {
   const lower = body.toLocaleLowerCase('en');
   const positions = queryTokens.map((token) => lower.indexOf(token)).filter((index) => index >= 0);
@@ -112,7 +122,7 @@ export async function searchLocalKnowledge(question: string, limit = 6): Promise
     if (doc.status !== 'approved') continue;
     const score = scoreLocalDocument(question, doc);
     if (!score) continue;
-    scored.push({ doc, score, excerpt: excerptFor(doc.body, queryTokens), section: findSectionHeading(doc.body, queryTokens) });
+    scored.push({ doc, score, excerpt: excerptFor(doc.body, queryTokens), summary: extractiveSummary(doc.body, queryTokens), section: findSectionHeading(doc.body, queryTokens) });
   }
   return scored.sort((a, b) => b.score - a.score).slice(0, limit);
 }
