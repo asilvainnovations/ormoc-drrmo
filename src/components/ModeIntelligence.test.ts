@@ -18,8 +18,13 @@ describe('MODE Intelligence local guidance', () => {
     expect(matchGuidance('Can I change the EOC level while offline?')?.id).toBe('offline');
   });
 
-  it('recognises a plain-language SOP and protocol comparison', () => {
-    expect(matchGuidance('What is the difference between an SOP and a protocol?')?.id).toBe('sop-vs-template');
+  it('answers the SOP and protocol question before presenting source references', () => {
+    const answer = matchGuidance('What is the difference between an SOP and a protocol?')?.answer ?? '';
+    expect(answer.startsWith('In practical EOC work,')).toBe(true);
+    expect(answer).toContain('An SOP (Standard Operating Procedure) describes the agreed steps');
+    expect(answer).toContain('A protocol sets out the rules, conditions, standards or coordination requirements');
+    expect(answer).toContain('the excerpts do not formally define the difference');
+    expect(answer).not.toContain('Here is the most relevant wording I found');
   });
 
   it('does not invent guidance for an unknown question', () => {
