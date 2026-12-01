@@ -96,7 +96,8 @@ export function findSectionHeading(body: string, queryTokens: string[]): string 
   if (!positions.length) return undefined;
   const before = body.slice(0, Math.min(...positions));
   const headings = [...before.matchAll(/^#{1,6}\s+(.+)$/gm)];
-  const lastHeading = headings[headings.length - 1];\n  return lastHeading?.[1]?.trim();
+  const lastHeading = headings[headings.length - 1];
+  return lastHeading?.[1]?.trim();
 }
 export function scoreLocalDocument(question: string, doc: Pick<LocalKnowledgeDoc, 'title' | 'locator' | 'body'>): number {
   const queryTokens = tokens(question);
