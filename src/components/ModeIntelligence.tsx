@@ -10,7 +10,7 @@ import { canUseVault } from '@/features/vault/access';
 import { useAuth } from '@/lib/auth';
 import { templateIsWorkflow } from '@/features/protocols/labels';
 import { tip } from '@/components/Tooltip';
-import { refreshManualIndex, searchLocalKnowledge, importLocalDocuments, getKnowledgeStats, clearImportedDocuments, listImportedDocuments, markImportedDocumentApproved, type LocalKnowledgeHit, type LocalKnowledgeDoc } from '@/features/intelligence/localKnowledge';
+import { refreshKnowledgeIndex, searchLocalKnowledge, importLocalDocuments, getKnowledgeStats, clearImportedDocuments, listImportedDocuments, markImportedDocumentLocallyReviewed, type LocalKnowledgeHit, type LocalKnowledgeDoc } from '@/features/intelligence/localKnowledge';
 
 type Guidance = {
   id: string;
@@ -245,7 +245,7 @@ async function findLocalReferences(question: string): Promise<SearchHit[]> {
 async function makeAnswer(question: string): Promise<Message> {
   // Rebuild the local index from the current device copy before every answer so
   // stale or newly unapproved source records cannot remain in the evidence set.
-  await refreshManualIndex();
+  await refreshKnowledgeIndex();
   const [evidence, links] = await Promise.all([
     searchLocalKnowledge(question, 5),
     findLocalReferences(question),
@@ -347,7 +347,7 @@ function LocalSourcesPanel() {
   useEffect(() => { void refreshStats().catch(() => setError('Could not read this browser’s local index.')); }, []);
   const refresh = async () => {
     setBusy(true); setError('');
-    try { await refreshManualIndex(); await refreshStats(); }
+    try { await refreshKnowledgeIndex(); await refreshStats(); }
     catch { setError('Source index refresh failed. Check that the local Manual database has finished loading.'); }
     finally { setBusy(false); }
   };
@@ -361,7 +361,7 @@ function LocalSourcesPanel() {
   };
   const approveImport = async (id: string) => {
     setBusy(true); setError('');
-    try { await markImportedDocumentApproved(id); await refreshStats(); }
+    try { await markImportedDocumentLocallyReviewed(id); await refreshStats(); }
     catch { setError('Could not update this document’s local approval status.'); }
     finally { setBusy(false); }
   };
@@ -381,7 +381,7 @@ function LocalSourcesPanel() {
       </label>
       <p className="mt-2 text-xs leading-5 text-muted">Imported files are never treated as approved answer evidence. A local check can help you keep track of a copy, but only the controlled approval record establishes its authority.</p>
       {error && <p role="alert" className="mt-3 rounded-control bg-red-50 p-2 text-sm text-red-800">{error}</p>}
-      {imports.length > 0 && <div className="mt-4 space-y-2"><h4 className="text-sm font-bold">Imported files</h4>{imports.map((doc) => <div key={doc.id} className="rounded-control border border-line bg-surface p-3"><p className="break-words text-sm font-semibold">{doc.title}</p><p className="mt-1 text-xs text-muted">{doc.status === 'locally-reviewed-unverified' ? 'Locally checked · not approved evidence' : 'Unverified import · not used as answer evidence'}</p>{doc.status !== 'approved' && <button type="button" disabled={busy} onClick={() => approveImport(doc.id)} className="mt-2 min-h-9 rounded-control border border-line px-3 text-xs font-semibold hover:bg-sky-soft disabled:opacity-40">I have checked this copy against the controlled source</button>}</div>)}</div>}
+      {imports.length > 0 && <div className="mt-4 space-y-2"><h4 className="text-sm font-bold">Imported files</h4>{imports.map((doc) => <div key={doc.id} className="rounded-control border border-line bg-surface p-3"><p className="break-words text-sm font-semibold">{doc.title}</p><p className="mt-1 text-xs text-muted">{doc.status === 'locally-reviewed-unverified' ? 'Locally checked · not approved evidence' : 'Unverified import · not used as answer evidence'}</p>{doc.status !== 'locally-reviewed-unverified' && <button type="button" disabled={busy} onClick={() => approveImport(doc.id)} className="mt-2 min-h-9 rounded-control border border-line px-3 text-xs font-semibold hover:bg-sky-soft disabled:opacity-40">I have checked this copy against the controlled source</button>}</div>)}</div>}
       <button type="button" onClick={clearImports} disabled={busy || imports.length === 0} className="mt-4 inline-flex min-h-9 items-center gap-2 text-sm text-bad disabled:opacity-40"><Trash2 className="h-4 w-4" />Remove all imported files from index</button>
     </div>
     <p className="mt-4 text-xs leading-5 text-muted">Imported files and extracted text remain in this browser’s IndexedDB and are not uploaded or synchronised. PDF text extraction is local. Scanned/image-only PDFs need a searchable copy; no OCR is used.</p>
