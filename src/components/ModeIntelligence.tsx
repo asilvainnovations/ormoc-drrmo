@@ -190,8 +190,8 @@ export function matchGuidance(question: string): Guidance | null {
 }
 
 async function findLocalReferences(question: string): Promise<SearchHit[]> {
-  const [documents, templates, forms, vault] = await Promise.all([
-    db.moo_documents.toArray(), db.protocol_templates.toArray(), db.form_templates.toArray(), db.vault_documents.toArray(),
+  const [documents, templates, forms] = await Promise.all([
+    db.moo_documents.toArray(), db.protocol_templates.toArray(), db.form_templates.toArray(),
   ]);
   const hits: Array<SearchHit & { score: number }> = [];
   const scoreText = (text: string) => {
@@ -202,7 +202,6 @@ async function findLocalReferences(question: string): Promise<SearchHit[]> {
   for (const d of documents) { const score = scoreText([d.code,d.title,d.manual,...(d.aliases ?? [])].join(' ')); if (score >= 2) hits.push({score,kind:'manual',title:d.code+' — '+d.title,detail:'Manual catalogue · '+d.manual+' · '+d.status,to:'/library/doc/'+d.id}); }
   for (const t of templates.filter(x => x.status !== 'retired')) { const score=scoreText([t.code,t.title,t.sop_ref??'',t.process_owner??'',t.purpose??'',t.trigger_text??''].join(' ')); if(score>=2){const wf=templateIsWorkflow(t);hits.push({score,kind:wf?'workflow':'protocol',title:t.code+' — '+t.title,detail:(wf?'Workflow':'Protocol')+' · '+(t.sop_ref??'Controlling SOP not listed'),to:(wf?'/drrm':'/drrm/protocols')+'?open='+encodeURIComponent(t.code)});} }
   for (const f of forms.filter(x => x.status !== 'retired')) {const score=scoreText([f.code,f.title,f.purpose??''].join(' '));if(score>=2)hits.push({score,kind:'form',title:f.code+' — '+f.title,detail:'DRRM form catalogue',to:'/drrm/forms?open='+encodeURIComponent(f.code)});}
-  for (const d of vault.filter(x => x.status !== 'superseded')) {const score=scoreText([d.title,d.doc_number??'',d.issuer??'',d.summary??'',d.ref_key??''].join(' '));if(score>=2)hits.push({score,kind:'vault',title:d.title,detail:[d.issuer,d.doc_number,d.doc_date,d.status].filter(Boolean).join(' · '),to:'/vault/d/'+d.id});}
   return hits.sort((a,b)=>b.score-a.score).slice(0,5).map(({score:_s,...h})=>h);
 }
 
