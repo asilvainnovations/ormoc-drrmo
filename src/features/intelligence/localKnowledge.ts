@@ -110,7 +110,7 @@ export async function refreshKnowledgeIndex(): Promise<number> {
   for (const form of approvedForms) {
     const fields = form.schema?.fields ?? [];
     const body = [form.purpose ? 'Purpose: ' + form.purpose : '',
-      'Fields: ' + fields.map((field) => field.label + (field.required ? ' (required)' : '')).join('; ')].filter(Boolean).join('\\n');
+      'Fields: ' + fields.map((field) => field.label + (field.required ? ' (required)' : '')).join('; ')].filter(Boolean).join('\n');
     if (!body.trim()) continue;
     updates.push({ id: 'form:' + form.id, source: 'form', title: form.code + ' — ' + form.title,
       locator: ['MODE Form Registry', form.code, 'Approved revision ' + form.rev].join(' · '),
