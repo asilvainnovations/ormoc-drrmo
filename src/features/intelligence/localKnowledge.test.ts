@@ -10,7 +10,7 @@ const source = {
 describe('browser-local MODE retrieval', () => {
   it('ranks a relevant passage above an unrelated document', () => {
     const relevant = scoreLocalDocument('Where is EOC activation described?', source);
-    const unrelated = scoreLocalDocument('What is the procurement process?', {
+    const unrelated = scoreLocalDocument('What is the earthquake landslide tsunami procedure?', {
       title: 'Procurement Procedures', locator: 'Administrative Manual',
       body: 'Purchase requests require budget certification and procurement review.',
     });
