@@ -2,14 +2,15 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, ArrowRight, BookOpen, Bot, CheckCircle2, CircleHelp, ClipboardCheck,
-  FileText, ListChecks, MessageCircle, RadioTower, Search, Send, Settings, Sparkles,
-  X, type LucideIcon,
+  Database, FileText, ListChecks, MessageCircle, RadioTower, Search, Send, Settings, ShieldCheck, Sparkles,
+  Trash2, X, type LucideIcon,
 } from 'lucide-react';
 import { db } from '@/lib/db';
 import { canUseVault } from '@/features/vault/access';
 import { useAuth } from '@/lib/auth';
 import { templateIsWorkflow } from '@/features/protocols/labels';
 import { tip } from '@/components/Tooltip';
+import { refreshManualIndex, searchLocalKnowledge, importLocalDocuments, getKnowledgeStats, clearImportedDocuments, type LocalKnowledgeHit } from '@/features/intelligence/localKnowledge';
 
 type Guidance = {
   id: string;
@@ -21,7 +22,7 @@ type Guidance = {
 };
 
 type SearchHit = { title: string; detail: string; to: string; kind: 'manual' | 'workflow' | 'protocol' | 'form' };
-type Message = { id: string; role: 'user' | 'assistant'; text: string; links?: SearchHit[]; source?: string };
+type Message = { id: string; role: 'user' | 'assistant'; text: string; links?: SearchHit[]; source?: string; evidence?: LocalKnowledgeHit[]; noMatch?: boolean };
 
 const GUIDANCE: Guidance[] = [
   {
@@ -170,101 +171,57 @@ const GUIDANCE: Guidance[] = [
   },
 ];
 
-function normalise(value: string): string {
-  return value.toLocaleLowerCase('en').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9-]+/g, ' ').trim();
-}
-
+// Retained as a small deterministic matching helper for existing tests and
+// catalogue-level navigation. It is deliberately not used to answer policy
+// questions: those require a passage from the approved local document index.
+const normalise = (value: string) => value.toLocaleLowerCase('en').normalize('NFKD')
+  .replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 export function matchGuidance(question: string): Guidance | null {
   const q = normalise(question);
   if (!q) return null;
-  const scored = GUIDANCE.map((item) => {
-    let score = 0;
-    for (const term of item.terms) {
-      const normalTerm = normalise(term);
-      if (q.includes(normalTerm)) score += normalTerm.includes(' ') ? 4 : 2;
-    }
+  const words = q.split(/\\s+/).filter((word) => word.length > 2);
+  const ranked = GUIDANCE.map((item) => {
+    const terms = item.terms.map(normalise);
+    const score = terms.reduce((total, term) => total + (q.includes(term) ? 4 : 0), 0)
+      + words.filter((word) => terms.some((term) => term.includes(word))).length;
     return { item, score };
-  }).filter((row) => row.score > 0).sort((a, b) => b.score - a.score);
-  return scored[0]?.item ?? null;
-}
-
-function textScore(query: string, text: string): number {
-  const q = normalise(query);
-  const haystack = normalise(text);
-  if (!q || !haystack) return 0;
-  if (haystack.includes(q)) return 20 + q.length / 10;
-  const words = q.split(/\s+/).filter((word) => word.length > 1);
-  return words.reduce((score, word) => score + (haystack.includes(word) ? (word.length > 3 ? 2 : 1) : 0), 0);
+  }).sort((a, b) => b.score - a.score);
+  return ranked[0]?.score >= 4 ? ranked[0].item : null;
 }
 
 async function findLocalReferences(question: string): Promise<SearchHit[]> {
   const [documents, templates, forms] = await Promise.all([
-    db.moo_documents.toArray(),
-    db.protocol_templates.toArray(),
-    db.form_templates.toArray(),
+    db.moo_documents.toArray(), db.protocol_templates.toArray(), db.form_templates.toArray(),
   ]);
   const hits: Array<SearchHit & { score: number }> = [];
-
-  for (const doc of documents) {
-    const score = textScore(question, [doc.code, doc.title, doc.manual, ...(doc.aliases ?? [])].join(' '));
-    if (score >= 2) hits.push({
-      score, kind: 'manual', title: doc.code + ' — ' + doc.title,
-      detail: 'Manual section · ' + doc.manual, to: '/library/doc/' + doc.id,
-    });
-  }
-  for (const template of templates.filter((item) => item.status !== 'retired')) {
-    const score = textScore(question, [template.code, template.title, template.sop_ref ?? '', template.process_owner ?? ''].join(' '));
-    if (score >= 2) {
-      const workflow = templateIsWorkflow(template);
-      hits.push({
-        score, kind: workflow ? 'workflow' : 'protocol',
-        title: template.code + ' — ' + template.title,
-        detail: (workflow ? 'Workflow' : 'Protocol') + ' · ' + (template.sop_ref ?? 'Controlling SOP not listed'),
-        to: (workflow ? '/drrm' : '/drrm/protocols') + '?open=' + encodeURIComponent(template.code),
-      });
-    }
-  }
-  for (const form of forms.filter((item) => item.status !== 'retired')) {
-    const score = textScore(question, [form.code, form.title].join(' '));
-    if (score >= 2) hits.push({
-      score, kind: 'form', title: form.code + ' — ' + form.title,
-      detail: 'DRRM form', to: '/drrm/forms?open=' + encodeURIComponent(form.code),
-    });
-  }
-  return hits.sort((a, b) => b.score - a.score).slice(0, 5).map(({ score: _score, ...hit }) => hit);
+  const scoreText = (text: string) => {
+    const q = normalise(question), hay = normalise(text);
+    if (!q || !hay) return 0;
+    return (hay.includes(q) ? 10 : 0) + q.split(/\\s+/).filter((w) => w.length > 1 && hay.includes(w)).length * 2;
+  };
+  for (const d of documents) { const score = scoreText([d.code,d.title,d.manual,...(d.aliases ?? [])].join(' ')); if (score >= 2) hits.push({score,kind:'manual',title:d.code+' — '+d.title,detail:'Manual catalogue · '+d.manual+' · '+d.status,to:'/library/doc/'+d.id}); }
+  for (const t of templates.filter(x => x.status !== 'retired')) { const score=scoreText([t.code,t.title,t.sop_ref??'',t.process_owner??'',t.purpose??'',t.trigger_text??''].join(' ')); if(score>=2){const wf=templateIsWorkflow(t);hits.push({score,kind:wf?'workflow':'protocol',title:t.code+' — '+t.title,detail:(wf?'Workflow':'Protocol')+' · '+(t.sop_ref??'Controlling SOP not listed'),to:(wf?'/drrm':'/drrm/protocols')+'?open='+encodeURIComponent(t.code)});} }
+  for (const f of forms.filter(x => x.status !== 'retired')) {const score=scoreText([f.code,f.title,f.purpose??''].join(' '));if(score>=2)hits.push({score,kind:'form',title:f.code+' — '+f.title,detail:'DRRM form catalogue',to:'/drrm/forms?open='+encodeURIComponent(f.code)});}
+  return hits.sort((a,b)=>b.score-a.score).slice(0,5).map(({score:_s,...h})=>h);
 }
 
 async function makeAnswer(question: string): Promise<Message> {
-  const guidance = matchGuidance(question);
-  let links: SearchHit[] = [];
-  try {
-    links = await findLocalReferences(question);
-  } catch {
-    // Curated guidance can still answer common platform questions without the local catalogue.
-  }
-  if (guidance) {
-    const suggested: SearchHit[] = guidance.route ? [{
-      title: guidance.routeLabel ?? guidance.title,
-      detail: 'Open the relevant MODE page', to: guidance.route, kind: 'manual',
-    }] : [];
-    return {
-      id: 'a-' + Date.now(), role: 'assistant', text: guidance.answer,
-      links: [...suggested, ...links.filter((hit) => hit.to !== guidance.route)].slice(0, 5),
-      source: 'Curated MODE guidance and, where available, matching items from this device’s local catalogue.',
-    };
-  }
-  if (links.length) {
-    return {
-      id: 'a-' + Date.now(), role: 'assistant',
-      text: 'I found ' + links.length + ' matching item' + (links.length === 1 ? '' : 's') + ' in the Manual, workflow, protocol or form catalogue stored on this device. Open a result to review its current status and source.',
-      links,
-      source: 'Local IndexedDB catalogue. Results are limited to records available to your account on this device.',
-    };
-  }
+  const evidence = await searchLocalKnowledge(question, 5);
+  if (evidence.length) return {
+    id: 'a-' + Date.now(), role: 'assistant',
+    text: 'Retrieved passages are shown below from documents indexed on this browser. Check the cited document, approval status and effective date before applying the text.',
+    evidence, source: 'Deterministic browser-local document search · IndexedDB · No external AI service.',
+  };
+  const links = await findLocalReferences(question);
+  if (links.length) return {
+    id: 'a-' + Date.now(), role: 'assistant',
+    text: 'NO MATCH FOUND for document evidence. These catalogue entries may help locate a source, but their titles are not evidence of what the documents say.',
+    links, source: 'No supporting passage found in the local index.', noMatch: true,
+  };
   return {
     id: 'a-' + Date.now(), role: 'assistant',
-    text: 'I could not confirm that from the local guidance or the records currently available on this device. Try a module name (Today, Validation, EOC, DRRM, Library or Settings), a Manual code, an SOP reference, or a form code. For a decision or interpretation not covered by the approved Manual, check with the responsible City office.',
-    source: 'No matching local source found. MODE Intelligence does not invent policy or legal answers.',
+    text: 'NO MATCH FOUND. The local document index contains no passage supporting an answer. Do not infer a policy or procedure. Refer the question to the responsible City Office, division or unit for confirmation.',
+    source: 'No supporting text found in the browser-local index. No external source was consulted.', noMatch: true,
   };
 }
 
@@ -299,12 +256,44 @@ const QUICK_QUESTIONS = [
   'Where can I find a form or Manual section?',
 ];
 
+
+function LocalSourcesPanel() {
+  const [stats, setStats] = useState({ count: 0, characters: 0 });
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { void getKnowledgeStats().then(setStats).catch(() => undefined); }, []);
+  const refresh = async () => {
+    setBusy(true);
+    try { await refreshManualIndex(); setStats(await getKnowledgeStats()); }
+    finally { setBusy(false); }
+  };
+  const importFiles = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files ?? []);
+    if (!files.length) return;
+    setBusy(true);
+    try { await importLocalDocuments(files); setStats(await getKnowledgeStats()); }
+    finally { setBusy(false); event.target.value = ''; }
+  };
+  const clearImports = async () => { await clearImportedDocuments(); setStats(await getKnowledgeStats()); };
+  return <div className="min-h-0 flex-1 overflow-y-auto p-4">
+    <div className="rounded-sheet border border-line bg-paper p-4">
+      <div className="flex items-center justify-between"><h3 className="font-display font-bold">Browser knowledge index</h3><ShieldCheck className="h-5 w-5 text-action" /></div>
+      <p className="mt-2 text-sm text-muted">Indexed documents: <strong>{stats.count}</strong><br />Indexed characters: <strong>{stats.characters.toLocaleString()}</strong></p>
+      <button type="button" onClick={refresh} disabled={busy} className="mt-3 min-h-10 rounded-control bg-action px-3 text-sm font-semibold text-on-action disabled:opacity-40">Refresh Manual index</button>
+      <label className="mt-4 block text-sm font-semibold">Import local documents
+        <input className="mt-2 block w-full text-sm" type="file" multiple accept=".pdf,.txt,.md,.csv,.html,.htm,text/plain,text/html,application/pdf" onChange={importFiles} />
+      </label>
+      <button type="button" onClick={clearImports} className="mt-3 inline-flex min-h-9 items-center gap-2 text-sm text-bad"><Trash2 className="h-4 w-4" />Remove imported files from index</button>
+    </div>
+    <p className="mt-4 text-xs leading-5 text-muted">Imported files and extracted text remain in this browser's IndexedDB. They are not uploaded or synchronised. PDF text extraction is local. Scanned/image-only PDFs need a searchable copy; no OCR is used.</p>
+  </div>;
+}
+
 export function ModeIntelligence() {
   const navigate = useNavigate();
   const { has } = useAuth();
   const steps = useMemo(() => TOUR_STEPS.filter((step) => step.title !== 'Vault' || canUseVault(has)), [has]);
   const [open, setOpen] = useState(false);
-  const [view, setView] = useState<'ask' | 'tour'>('ask');
+  const [view, setView] = useState<'ask' | 'tour' | 'sources'>('ask');
   const [tourIndex, setTourIndex] = useState(0);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
@@ -395,6 +384,7 @@ export function ModeIntelligence() {
           </header>
 
           <div className="flex gap-1 border-b border-line px-3 py-2">
+            <button type="button" onClick={() => setView('sources')} className="min-h-10 flex-1 rounded-control px-3 text-sm font-semibold text-muted hover:bg-sky-soft/60"><Database className="mr-1 inline h-4 w-4" />Sources</button>
             <button type="button" onClick={() => setView('ask')} aria-pressed={view === 'ask'}
               className={'min-h-10 flex-1 rounded-control px-3 text-sm font-semibold ' + (view === 'ask' ? 'bg-action text-on-action' : 'text-muted hover:bg-sky-soft/60')}>
               <MessageCircle className="mr-1.5 inline h-4 w-4" aria-hidden />Ask MODE
@@ -405,7 +395,7 @@ export function ModeIntelligence() {
             </button>
           </div>
 
-          {view === 'tour' ? (
+          {view === 'sources' ? <LocalSourcesPanel /> : view === 'tour' ? (
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
               <div className="flex items-center justify-between gap-2">
                 <p className="font-data text-xs font-bold uppercase tracking-wider text-action">Step {tourIndex + 1} of {steps.length}</p>
@@ -446,6 +436,8 @@ export function ModeIntelligence() {
                 {messages.map((message) => (
                   <div key={message.id} className={message.role === 'user' ? 'ml-8 rounded-sheet bg-action p-3 text-on-action' : 'mr-3 rounded-sheet border border-line bg-paper p-3'}>
                     <p className="whitespace-pre-wrap text-sm leading-6">{message.text}</p>
+                    {message.noMatch && <p className="mt-2 inline-flex rounded-full bg-amber-100 px-2 py-1 text-xs font-bold text-amber-900">No Match Found</p>}
+                    {message.evidence?.map((hit) => <div key={hit.doc.id} className="mt-3 rounded-control border border-line bg-surface p-3"><p className="text-sm font-bold">{hit.doc.title}</p><p className="text-xs text-muted">{hit.doc.locator} · {hit.doc.status}</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6">{hit.excerpt}</p>{hit.doc.route && <Link to={hit.doc.route} onClick={() => setOpen(false)} className="mt-2 inline-flex text-sm font-semibold text-action underline">Open source document <ArrowRight className="ml-1 h-4 w-4" /></Link>}</div>)}
                     {message.links && message.links.length > 0 && (
                       <ul className="mt-3 space-y-2 border-t border-line/70 pt-2">
                         {message.links.map((item) => (
