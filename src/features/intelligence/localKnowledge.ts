@@ -61,7 +61,7 @@ export async function readFileText(file: File): Promise<string> {
   }
   throw new Error('This importer supports PDF, TXT, Markdown, CSV and HTML. Export Office documents to PDF or text before importing.');
 }
-export async function refreshManualIndex(): Promise<number> {
+export async function refreshKnowledgeIndex(): Promise<number> {
   const docs = await db.moo_documents.toArray();
   const updates: LocalKnowledgeDoc[] = [];
   for (const document of docs) {
@@ -216,7 +216,7 @@ export async function importLocalDocuments(files: File[]): Promise<number> {
 export async function listImportedDocuments(): Promise<LocalKnowledgeDoc[]> {
   return indexDb.documents.where('source').equals('import').toArray();
 }
-export async function markImportedDocumentApproved(id: string): Promise<void> {
+export async function markImportedDocumentLocallyReviewed(id: string): Promise<void> {
   const doc = await indexDb.documents.get(id);
   if (!doc || doc.source !== 'import') throw new Error('Imported document not found.');
   await indexDb.documents.update(id, { status: 'locally-reviewed-unverified' });
