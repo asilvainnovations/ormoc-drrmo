@@ -77,7 +77,7 @@ const GUIDANCE: Guidance[] = [
     id: 'sop-vs-template',
     title: 'SOP, protocol, workflow and form',
     terms: ['sop', 'protocol', 'workflow', 'form', 'difference between sop and protocol', 'what is a workflow'],
-    answer: 'An SOP sets out the approved procedure: who is responsible, what must be done, when to do it and what authority applies. A protocol turns an SOP into practical steps for use during an incident or duty shift. A workflow is different: it coordinates a management process across offices, often over several days or weeks. In MODE, protocols and workflows are linked to their controlling SOP, process owner and relevant records. Check the item’s status before using it; a draft is not an approved City procedure.',
+    answer: 'In practical EOC work, an SOP (Standard Operating Procedure) describes the agreed steps personnel follow to carry out a task consistently. A protocol sets out the rules, conditions, standards or coordination requirements that guide how a decision or action should be handled. In MODE, a protocol may be turned into a practical checklist for use during an incident or duty shift. A workflow is different: it coordinates a process across offices, often over several days or weeks. The Manual sections found here refer to SOPs and protocols, but the excerpts do not formally define the difference. So treat this as a practical explanation of how the terms are used, not a formal definition from the Manual. Check the status of each item before using it; a draft is not an approved City procedure.',
     route: '/drrm',
     routeLabel: 'Open DRRM',
   },
@@ -209,22 +209,45 @@ async function findLocalReferences(question: string): Promise<SearchHit[]> {
 }
 
 async function makeAnswer(question: string): Promise<Message> {
-  const evidence = await searchLocalKnowledge(question, 5);
-  if (evidence.length) return {
-    id: 'a-' + Date.now(), role: 'assistant',
-    text: 'Here is the most relevant wording I found in the approved Manual. I have kept the source text intact. Please check the section and version before using it.',
-    evidence, source: 'Source: approved Manual stored on this device.',
+  const [evidence, links] = await Promise.all([
+    searchLocalKnowledge(question, 5),
+    findLocalReferences(question),
+  ]);
+  const guidance = matchGuidance(question);
+
+  // Answer first. Retrieved passages support the answer; they do not replace it.
+  if (guidance) return {
+    id: 'a-' + Date.now(),
+    role: 'assistant',
+    text: guidance.answer,
+    evidence,
+    links: evidence.length ? undefined : links,
+    source: evidence.length
+      ? 'References: approved Manual sections stored on this device.'
+      : links.length
+        ? 'Related MODE records are listed below. Their titles are navigation aids, not proof of the answer.'
+        : 'Based on MODE workspace guidance. Check the linked procedure and current City issuance before acting.',
   };
-  const links = await findLocalReferences(question);
+
+  // Never turn matching fragments into an answer when the question is unclear.
+  if (evidence.length) return {
+    id: 'a-' + Date.now(),
+    role: 'assistant',
+    text: 'I found related passages in the approved Manual, but they do not clearly answer your question. I have listed the relevant sections below so you can check the wording. I do not want to guess or present a search match as a rule.',
+    evidence,
+    source: 'References: approved Manual sections stored on this device.',
+  };
+
   if (links.length) return {
     id: 'a-' + Date.now(), role: 'assistant',
-    text: 'I could not find a supporting passage in the approved Manual stored on this device. The links below may help you open related material, but their titles alone do not confirm the answer. Please check the source document or ask the responsible office.',
-    links, source: 'No supporting passage found in the local index.', noMatch: true,
+    text: 'I could not find a passage that answers this question. These related records may help you find the right procedure, but their titles do not confirm what the procedure requires. Open the source or check with the responsible office.',
+    links, source: 'Related records from the local MODE catalogue.', noMatch: true,
   };
+
   return {
     id: 'a-' + Date.now(), role: 'assistant',
-    text: 'I could not find a reliable answer in the approved Manual index on this device. I do not want to guess about a City procedure. Please check with the responsible City office or open the Manual Library for confirmation.',
-    source: 'No supporting passage was available on this device.', noMatch: true,
+    text: 'I could not find a reliable answer in the approved Manual or local MODE catalogue. I do not want to guess about a City procedure. Please check with the responsible City office or search the Manual Library.',
+    source: 'No supporting source was available on this device.', noMatch: true,
   };
 }
 
@@ -462,8 +485,8 @@ export function ModeIntelligence() {
                 {messages.map((message) => (
                   <div key={message.id} className={message.role === 'user' ? 'ml-8 rounded-sheet bg-action p-3 text-on-action' : 'mr-3 rounded-sheet border border-line bg-paper p-3'}>
                     <p className="whitespace-pre-wrap text-sm leading-6">{message.text}</p>
-                    {message.noMatch && <p className="mt-2 inline-flex rounded-full bg-amber-100 px-2 py-1 text-xs font-bold text-amber-900">No Match Found</p>}
-                    {message.evidence?.map((hit) => <div key={hit.doc.id} className="mt-3 rounded-control border border-line bg-surface p-3"><p className="text-sm font-bold">{hit.doc.title}</p><p className="text-xs text-muted">{hit.doc.locator} · {hit.doc.status}</p>{hit.section && <p className="mt-1 text-xs font-semibold text-muted">Section: {hit.section}</p>}<p className="mt-3 text-xs font-bold uppercase tracking-wide text-muted">Relevant sentences · verbatim</p><p className="mt-1 whitespace-pre-wrap text-sm leading-6">{hit.summary || hit.excerpt}</p><details className="mt-2"><summary className="cursor-pointer text-xs font-semibold text-action">View surrounding source excerpt</summary><p className="mt-2 whitespace-pre-wrap text-sm leading-6">{hit.excerpt}</p></details>{hit.doc.route && <Link to={hit.doc.route} onClick={() => setOpen(false)} className="mt-2 inline-flex text-sm font-semibold text-action underline">Open source document <ArrowRight className="ml-1 h-4 w-4" /></Link>}</div>)}
+                    {message.noMatch && <p className="mt-2 inline-flex rounded-full bg-amber-100 px-2 py-1 text-xs font-bold text-amber-900">Source not found</p>}
+                    {message.evidence && message.evidence.length > 0 && <div className="mt-4 border-t border-line/70 pt-3"><p className="text-sm font-semibold">References from the Manual</p><p className="mt-1 text-xs text-muted">These sections support the answer above. Open a source to read it in full.</p>{message.evidence.map((hit) => <div key={hit.doc.id} className="mt-2 rounded-control border border-line bg-surface p-3"><p className="text-sm font-bold">{hit.doc.title}</p><p className="text-xs text-muted">{hit.doc.locator} · {hit.doc.status}</p>{hit.section && <p className="mt-1 text-xs font-semibold text-muted">Section: {hit.section}</p>}<p className="mt-2 text-xs font-semibold text-muted">Relevant passage</p><p className="mt-1 whitespace-pre-wrap text-sm leading-6">{hit.summary || hit.excerpt}</p><details className="mt-2"><summary className="cursor-pointer text-xs font-semibold text-action">Read more from this section</summary><p className="mt-2 whitespace-pre-wrap text-sm leading-6">{hit.excerpt}</p></details>{hit.doc.route && <Link to={hit.doc.route} onClick={() => setOpen(false)} className="mt-2 inline-flex text-sm font-semibold text-action underline">Open Manual section <ArrowRight className="ml-1 h-4 w-4" /></Link>}</div>)}</div>}
                     {message.links && message.links.length > 0 && (
                       <ul className="mt-3 space-y-2 border-t border-line/70 pt-2">
                         {message.links.map((item) => (
@@ -479,7 +502,7 @@ export function ModeIntelligence() {
                     {message.source && <p className="mt-2 text-[0.68rem] leading-4 text-muted">{message.source}</p>}
                   </div>
                 ))}
-                {busy && <p className="rounded-control bg-paper px-3 py-2 text-sm text-muted">Checking the local guidance and catalogue…</p>}
+                {busy && <p className="rounded-control bg-paper px-3 py-2 text-sm text-muted">Checking the Manual and MODE guidance…</p>}
               </div>
               {messages.length === 1 && (
                 <div className="flex flex-wrap gap-2 border-t border-line px-3 py-2">
