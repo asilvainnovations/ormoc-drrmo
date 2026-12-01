@@ -776,7 +776,7 @@ function Metric({
   value,
   detail,
 }: {
-  icon: typeof MapPinned;
+  icon: typeof Building2;
   label: string;
   value: string;
   detail: string;
