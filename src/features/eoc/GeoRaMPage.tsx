@@ -1,114 +1,193 @@
-import { useEffect, useMemo, useState } from 'react';
+/**
+ * GeoRaM Intelligence — EOC geospatial composition layer (ADR-049, Accepted 2 Dec 2026).
+ *
+ * Reuses City PMTiles + OCHA 85-barangay polygons + hazard/context catalogues.
+ * No service-area modelling, no invented capacity, no automated warnings.
+ * Planning worksheet applies Sphere 2018 3.5 m²/person as a local what-if only.
+ */
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Activity, AlertTriangle, Building2, Layers3, MapPinned, ShieldCheck, Users, Waves } from 'lucide-react';
+import * as maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import {
+  Activity, AlertTriangle, Calculator, Layers3, MapPinned, ShieldCheck, Users, Waves,
+} from 'lucide-react';
 import { db } from '@/lib/db';
-import { Badge, Notice, PageHeader, Section, Select, Tabs } from '@/components/ui';
+import { Badge, Button, Field, Input, Notice, PageHeader, Section, Select, Tabs } from '@/components/ui';
 import { EOC_TABS } from './labels';
-import { CSWD_DISTRICTS, getCSWDDistrict } from './cswdDistricts';
+import { CSWD_DISTRICTS } from './cswdDistricts';
 import { HAZARD_MAPS } from './map/hazardMaps';
 import { CONTEXT_MAPS } from './map/contextMaps';
+import { ORMOC, basemapReady, baseStyle, ensureProtocol, plainStyle } from './map/base';
 import type { EvacuationCentre } from '@/types';
 
-type GeoMode = 'hazard' | 'service' | 'evacuation' | 'zoning';
-type Barangay = { psgc: string; name: string; area_km2: number };
+type GeoMode = 'map' | 'hazard' | 'service' | 'evacuation' | 'zoning';
+type Barangay = { psgc: string; name: string; area_km2?: number };
 type LayerStatus = 'available' | 'reference' | 'pending';
 
+/** Sphere Handbook 2018 — Shelter and settlement standard (warm climate). Planning reference only. */
+const SPHERE_M2_PER_PERSON = 3.5;
+const SPHERE_SOURCE =
+  'Sphere Handbook 2018, Shelter and settlement standard: minimum 3.5 m² covered living space per person in warm climates (excludes cooking, bathing and sanitation). Not a City of Ormoc occupancy standard.';
+
 const MODES: Array<{ id: GeoMode; label: string; description: string }> = [
+  { id: 'map', label: 'Operational map', description: 'Live MapLibre canvas with City basemap, OCHA barangays and selected overlays.' },
   { id: 'hazard', label: 'Hazard exposure', description: 'Review DDRiVE barangay profiles with the City hazard and terrain overlays.' },
-  { id: 'service', label: 'Service delivery network', description: 'Review the separate CSWD service districts and barangay reporting coverage.' },
-  { id: 'evacuation', label: 'Evacuation and access', description: 'Inspect the registered evacuation-centre inventory and its verification gaps.' },
-  { id: 'zoning', label: 'Zoning and terrain', description: 'Open zoning, slope and topography overlays and their source limitations.' },
+  { id: 'service', label: 'Service delivery network', description: 'CSWD district assignments (crosswalk only — not catchments).' },
+  { id: 'evacuation', label: 'Evacuation and access', description: 'Registered evacuation-centre inventory, verification gaps and planning worksheet.' },
+  { id: 'zoning', label: 'Zoning and terrain', description: 'Zoning, slope and topography overlays and source limitations.' },
 ];
 
 const layerText = (status: LayerStatus) =>
   status === 'available' ? 'Available in MODE' : status === 'reference' ? 'Visual reference only' : 'Awaiting validated source data';
 
 export function GeoRaMPage() {
-  const [mode, setMode] = useState<GeoMode>('hazard');
+  const [mode, setMode] = useState<GeoMode>('map');
   const [district, setDistrict] = useState('all');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
   const [barangays, setBarangays] = useState<Barangay[]>([]);
   const [boundaryStatus, setBoundaryStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
 
+  const [planArea, setPlanArea] = useState('');
+  const [planRate, setPlanRate] = useState(String(SPHERE_M2_PER_PERSON));
+  const planPersons = useMemo(() => {
+    const a = Number(planArea);
+    const r = Number(planRate);
+    if (!Number.isFinite(a) || a <= 0 || !Number.isFinite(r) || r <= 0) return null;
+    return Math.floor(a / r);
+  }, [planArea, planRate]);
+
+  const centres = useLiveQuery(async () => {
+    try {
+      return await db.table('evacuation_centres').toArray();
+    } catch {
+      return [] as EvacuationCentre[];
+    }
+  }, []) ?? [];
+
+  const hazardRows = useLiveQuery(async () => {
+    try {
+      return await db.table('barangay_hazard_profiles').toArray();
+    } catch {
+      return [];
+    }
+  }, []) ?? [];
+
+  const popRows = useLiveQuery(async () => {
+    try {
+      return await db.table('barangay_population').toArray();
+    } catch {
+      return [];
+    }
+  }, []) ?? [];
+
+  const priorityRows = useLiveQuery(async () => {
+    try {
+      return await db.table('barangay_risk_priorities').toArray();
+    } catch {
+      return [];
+    }
+  }, []) ?? [];
+
   useEffect(() => {
     let cancelled = false;
     fetch('/geo/ormoc-barangays.geojson')
-      .then((response) => response.ok ? response.json() : Promise.reject(new Error(String(response.status))))
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((geojson: { features: Array<{ properties: Barangay }> }) => {
         if (cancelled) return;
-        setBarangays(geojson.features.map((feature) => feature.properties));
+        setBarangays(geojson.features.map((f) => f.properties));
         setBoundaryStatus('loaded');
       })
-      .catch(() => { if (!cancelled) setBoundaryStatus('error'); });
-    return () => { cancelled = true; };
+      .catch(() => {
+        if (!cancelled) setBoundaryStatus('error');
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const records = useLiveQuery(async () => {
-    const [flood, hazards, priorities, exposure, points, layers, centres, reports] = await Promise.all([
-      db.ddrive_flood.toArray(),
-      db.ddrive_hazards.toArray(),
-      db.ddrive_priority.toArray(),
-      db.ddrive_exposure.toArray(),
-      db.geo_reference_points.toArray(),
-      db.geo_layers.toArray(),
-      db.evacuation_centers.toArray(),
-      db.barangay_reports.toArray(),
-    ]);
-    return { flood, hazards, priorities, exposure, points, layers, centres: centres as EvacuationCentre[], reports };
-  }, []);
-
-  const districtRows = useMemo(() => CSWD_DISTRICTS.map((item) => ({
-    ...item,
-    boundaryMatches: barangays.filter((barangay) => getCSWDDistrict(barangay.name)?.code === item.code).length,
-  })), [barangays]);
-
-  const filteredBarangays = useMemo(() => barangays
-    .filter((item) => !query || item.name.toLocaleLowerCase('en').includes(query.toLocaleLowerCase('en')))
-    .filter((item) => district === 'all' || getCSWDDistrict(item.name)?.code === district)
-    .sort((a, b) => a.name.localeCompare(b.name)), [barangays, query, district]);
+  const verifiedLayers = useMemo(
+    () => centres.filter((c) => c.verification_status === 'field_verified').length,
+    [centres],
+  );
+  const pendingPoints = centres.length - verifiedLayers;
 
   const counts = useMemo(() => {
-    const flood = new Map((records?.flood ?? []).map((row) => [row.psgc, row.susceptibility_class]));
-    const hazards = new Map((records?.hazards ?? []).map((row) => [row.psgc, row]));
-    const priorities = new Map((records?.priorities ?? []).map((row) => [row.psgc, row.priority_rank]));
-    const exposure = new Map((records?.exposure ?? []).map((row) => [row.psgc, row]));
+    const highFlood = hazardRows.filter((r: { flood_class?: string }) =>
+      /high|very\s*high/i.test(String(r.flood_class ?? '')),
+    ).length;
     return {
-      highFlood: barangays.filter((item) => ['High', 'Very high', 'Very High'].includes(String(flood.get(item.psgc) ?? ''))).length,
-      hazardProfiles: barangays.filter((item) => hazards.has(item.psgc)).length,
-      priorityRanked: barangays.filter((item) => priorities.has(item.psgc)).length,
-      populationRecords: barangays.filter((item) => exposure.has(item.psgc)).length,
+      highFlood,
+      hazardProfiles: hazardRows.length,
+      priorityRanked: priorityRows.length,
+      populationRecords: popRows.length,
     };
-  }, [records, barangays]);
+  }, [hazardRows, priorityRows, popRows]);
 
-  const activePoints = records?.points.filter((point) => point.verification_status !== 'superseded') ?? [];
-  const pendingPoints = activePoints.filter((point) => point.verification_status !== 'field_verified').length;
-  const verifiedLayers = records?.layers.filter((layer) => layer.status === 'current' && (layer.validation_status === 'official' || layer.validation_status === 'field_verified')).length ?? 0;
-  const centres = records?.centres.filter((centre) => centre.verification_status !== 'superseded') ?? [];
-  const fieldCheckedCentres = centres.filter((centre) => centre.verification_status === 'field_verified').length;
-  const pendingCentres = centres.filter((centre) => centre.verification_status === 'pending_field_validation').length;
-  const selectedBarangay = barangays.find((item) => item.psgc === selected);
-  const selectedReports = records?.reports.filter((report) => report.barangay_psgc === selected) ?? [];
-  const selectedCentres = centres.filter((centre) => centre.barangay_psgc === selected);
-  const description = MODES.find((item) => item.id === mode)!.description;
+  const filteredDistricts = useMemo(() => {
+    if (district === 'all') return CSWD_DISTRICTS;
+    return CSWD_DISTRICTS.filter((d) => d.code === district);
+  }, [district]);
+
+  const filteredCentres = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return centres.filter((c) => {
+      if (!q) return true;
+      return (
+        c.name.toLowerCase().includes(q) ||
+        (c.barangay_psgc ?? '').toLowerCase().includes(q) ||
+        (c.code ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [centres, query]);
+
+  const description = MODES.find((m) => m.id === mode)?.description ?? '';
 
   return (
-    <div className="mx-auto w-full max-w-[120rem] space-y-4 px-4 pb-28 pt-4 lg:px-6 lg:pb-12">
-      <PageHeader title="GeoRaM Intelligence" subtitle="Geospatial and Rapid Mapping intelligence for Ormoc City DRRM and EOC coordination." />
+    <div className="space-y-6">
       <Tabs items={EOC_TABS} />
+      <PageHeader
+        title="GeoRaM Intelligence"
+        subtitle="Geospatial and Rapid Mapping intelligence for Ormoc City DRRM and EOC coordination. Composition layer only — validated local data, source and gaps shown."
+      />
+
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Metric icon={MapPinned} label="Barangay boundaries" value={boundaryStatus === 'loaded' ? String(barangays.length) : boundaryStatus === 'loading' ? 'Loading' : 'Unavailable'} detail="OCHA COD-AB · PSGC keyed" />
-        <Metric icon={Layers3} label="Hazard/context layers" value={String(HAZARD_MAPS.length + CONTEXT_MAPS.length)} detail="Georeferenced map-sheet overlays" />
-        <Metric icon={Users} label="CSWD districts" value="6" detail="Separate from CDRRMO clusters" />
-        <Metric icon={ShieldCheck} label="Verified GIS layers" value={String(verifiedLayers)} detail={pendingPoints + ' points still need field validation'} />
+        <Metric
+          icon={MapPinned}
+          label="Barangay boundaries"
+          value={boundaryStatus === 'loaded' ? String(barangays.length) : boundaryStatus === 'loading' ? 'Loading' : 'Unavailable'}
+          detail="OCHA COD-AB · PSGC keyed"
+        />
+        <Metric
+          icon={Layers3}
+          label="Hazard/context layers"
+          value={String(HAZARD_MAPS.length + CONTEXT_MAPS.length)}
+          detail="Georeferenced map-sheet overlays"
+        />
+        <Metric icon={Users} label="CSWD districts" value="6" detail="Assignment crosswalk only" />
+        <Metric
+          icon={ShieldCheck}
+          label="Field-verified centres"
+          value={String(verifiedLayers)}
+          detail={`${pendingPoints} centres still need field validation`}
+        />
       </div>
 
       <Section title="Select an intelligence view">
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           {MODES.map((item) => (
-            <button key={item.id} type="button" onClick={() => setMode(item.id)} aria-pressed={mode === item.id}
-              className={'rounded-xl border p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ' + (mode === item.id ? 'border-action bg-sky-soft' : 'border-line bg-surface hover:bg-sky-soft/60')}>
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setMode(item.id)}
+              aria-pressed={mode === item.id}
+              className={
+                'rounded-xl border p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ' +
+                (mode === item.id ? 'border-action bg-sky-soft' : 'border-line bg-surface hover:bg-sky-soft/60')
+              }
+            >
               <span className="block font-semibold">{item.label}</span>
               <span className="mt-1 block text-xs text-muted">{item.description}</span>
             </button>
@@ -116,6 +195,21 @@ export function GeoRaMPage() {
         </div>
         <p className="mt-3 text-sm text-muted">{description}</p>
       </Section>
+
+      {mode === 'map' && (
+        <Section title="Operational map (live)">
+          <GeoRaMMapCanvas />
+          <p className="mt-3 text-sm text-muted">
+            Basemap: City PMTiles. Boundaries: OCHA COD-AB (valid_on 2025-02-13), PSGC keyed. Hazard sheets are
+            georeferenced image overlays (ADR-028) — not site-specific assessments. For capture and official layer
+            management use{' '}
+            <Link className="underline" to="/eoc/map">
+              Geo-COP / Map
+            </Link>
+            .
+          </p>
+        </Section>
+      )}
 
       {mode === 'hazard' && (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(20rem,1fr)]">
@@ -125,141 +219,435 @@ export function GeoRaMPage() {
               <Metric icon={AlertTriangle} label="Hazard profiles" value={String(counts.hazardProfiles)} detail="Barangays with a hazard row" />
               <Metric icon={Activity} label="Priority ranked" value={String(counts.priorityRanked)} detail="Barangays with a priority rank" />
             </div>
-            <p className="mt-3 text-sm text-muted">Population records: {counts.populationRecords} barangays. These are data-coverage indicators, not live forecasts or evacuation triggers. Missing values remain unassessed.</p>
-            <div className="mt-4 flex flex-wrap gap-3">
-              <Link className="text-sm font-semibold text-action underline" to="/eoc/hazard-maps">Open hazard overlays →</Link>
-              <Link className="text-sm font-semibold text-action underline" to="/eoc/risk">Open City Risk Picture →</Link>
+            <p className="mt-3 text-sm text-muted">
+              Population records: {counts.populationRecords} barangays. These are data-coverage indicators, not live
+              forecasts or evacuation triggers. Missing values remain unassessed. Controlled seed of validated
+              flood-prone counts (base year + source tagged) is the only permitted path for new numbers.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link to="/eoc/map">
+                <Button variant="secondary">Open Geo-COP map</Button>
+              </Link>
+              <Link to="/eoc/risk">
+                <Button variant="secondary">City risk profile</Button>
+              </Link>
             </div>
           </Section>
-          <Section title="Overlay catalogue">
-            {[...HAZARD_MAPS, ...CONTEXT_MAPS].map((layer) => (
-              <div key={layer.code} className="border-b border-line py-2 last:border-0">
-                <p className="font-medium">{layer.title}</p>
-                <p className="text-xs text-muted">{layer.source}</p>
-                <p className="text-xs text-muted">{layer.custodian} · {layer.scale} · fit about {layer.accuracy_m} m</p>
-              </div>
-            ))}
-            <p className="mt-3 text-xs text-muted">The map sheets are georeferenced image overlays, not original hazard polygons or site-specific assessments.</p>
+          <Section title="Hazard map sheets (catalogue)">
+            <ul className="max-h-[28rem] space-y-2 overflow-y-auto text-sm">
+              {HAZARD_MAPS.map((h) => (
+                <li key={h.code} className="rounded-lg border border-line p-2">
+                  <p className="font-medium">{h.title}</p>
+                  <p className="text-xs text-muted">
+                    {h.source} · issued {h.issued} · fit ±{h.accuracy_m} m
+                  </p>
+                </li>
+              ))}
+            </ul>
           </Section>
         </div>
       )}
 
       {mode === 'service' && (
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(20rem,1fr)]">
-          <Section title="CSWD service-delivery network">
-            <p className="text-sm text-muted">The six CSWD administrative districts are attached to the barangay masterlist separately from CDRRMO operational/hazard-response clusters. The two systems must not be merged.</p>
-            <Select value={district} onChange={(event) => setDistrict(event.target.value)} aria-label="Filter CSWD district">
-              <option value="all">All six districts</option>
-              {CSWD_DISTRICTS.map((item) => <option key={item.code} value={item.code}>{item.code}</option>)}
-            </Select>
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              {districtRows.filter((item) => district === 'all' || item.code === district).map((item) => (
-                <div key={item.code} className="rounded-lg border border-line p-3">
-                  <p className="font-semibold">{item.name}</p>
-                  <p className="text-xs text-muted">{item.barangays.length} assigned barangays · {item.coordinatorTitle}</p>
-                  <p className="mt-1 text-xs text-muted">Boundary matches: {boundaryStatus === 'loaded' ? item.boundaryMatches + '/' + item.barangays.length : 'not available'}</p>
-                  <p className="mt-2 text-xs text-muted">{item.coordinator} / {item.assistant}</p>
-                </div>
-              ))}
-            </div>
-          </Section>
-          <Section title="Barangay coverage register">
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a barangay…" aria-label="Find a barangay" className="min-h-11 w-full rounded-control border border-line bg-paper px-3 text-sm" />
-            <div className="mt-3 max-h-[32rem] space-y-1 overflow-y-auto">
-              {filteredBarangays.map((item) => {
-                const serviceDistrict = getCSWDDistrict(item.name);
-                const reportCount = (records?.reports ?? []).filter((report) => report.barangay_psgc === item.psgc).length;
-                return <button key={item.psgc} type="button" onClick={() => setSelected(item.psgc)}
-                  className={'w-full rounded-lg border p-2 text-left ' + (selected === item.psgc ? 'border-action bg-sky-soft' : 'border-line hover:bg-sky-soft/50')}>
-                  <span className="flex items-center justify-between gap-2"><span className="font-medium">{item.name}</span><Badge tone="info">{serviceDistrict?.code ?? 'Unmatched'}</Badge></span>
-                  <span className="block text-xs text-muted">PSGC {item.psgc} · {reportCount} reports in local EOC records</span>
-                </button>;
-              })}
-            </div>
-            {selectedBarangay && (
-              <div className="mt-3 rounded-xl border border-line p-3">
-                <p className="font-semibold">{selectedBarangay.name}</p>
-                <p className="text-xs text-muted">Area {selectedBarangay.area_km2} km² · PSGC {selectedBarangay.psgc}</p>
-                <p className="mt-1 text-sm text-muted">{selectedCentres.length} centre record(s) registered against this barangay.</p>
-                {selectedReports.length > 0 && <p className="mt-1 text-sm">{selectedReports.length} locally available EOC report(s) in the current device copy.</p>}
-                <Link to={'/eoc/barangays?b=' + selectedBarangay.psgc} className="mt-2 inline-flex text-sm font-semibold text-action underline">Open barangay operations record →</Link>
+        <Section title="CSWD service delivery districts (assignment only)">
+          <Notice tone="info" title="Not a catchment model">
+            District membership is an administrative assignment from the City DRRMO / CSWD district cluster register.
+            This view does not generate service areas, coverage scores, travel times or accessibility metrics
+            (ADR-049 exclusion).
+          </Notice>
+          <div className="mt-3 flex flex-wrap items-end gap-3">
+            <Field label="Filter district">
+              <Select value={district} onChange={(e) => setDistrict(e.target.value)}>
+                <option value="all">All six districts</option>
+                {CSWD_DISTRICTS.map((d) => (
+                  <option key={d.code} value={d.code}>
+                    {d.code}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </div>
+          <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {filteredDistricts.map((d) => (
+              <div key={d.code} className="rounded-xl border border-line p-3">
+                <p className="font-semibold">{d.code}</p>
+                <p className="text-sm">
+                  {d.coordinator} · {d.coordinatorTitle}
+                </p>
+                <p className="text-xs text-muted">Assistant: {d.assistant}</p>
+                <p className="mt-2 text-xs text-muted">{d.barangays.length} barangays</p>
+                <ul className="mt-1 max-h-40 overflow-y-auto text-xs">
+                  {d.barangays.map((b) => (
+                    <li key={b}>{b}</li>
+                  ))}
+                </ul>
               </div>
-            )}
-          </Section>
-        </div>
+            ))}
+          </div>
+        </Section>
       )}
 
       {mode === 'evacuation' && (
-        <div className="grid gap-4 xl:grid-cols-2">
-          <Section title="City evacuation-centre inventory">
-            <p className="text-sm text-muted">The inventory includes reported capacity, WASH, accessibility and hazard-screening fields. “Field-verified” means the inventory details were checked; it is not a structural-safety or hazard-clearance certificate.</p>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <Metric icon={Building2} label="Current records" value={String(centres.length)} detail="Not superseded" />
-              <Metric icon={ShieldCheck} label="Field-checked" value={String(fieldCheckedCentres)} detail="Not a safety certificate" />
-              <Metric icon={AlertTriangle} label="Pending field check" value={String(pendingCentres)} detail="Not cleared for reliance" />
-            </div>
-            <div className="mt-3 max-h-[30rem] space-y-2 overflow-y-auto">
-              {centres.map((centre) => (
-                <div key={centre.id} className="rounded-lg border border-line p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-semibold">{centre.name}</p>
-                    <Badge tone={centre.verification_status === 'field_verified' ? 'ok' : centre.verification_status === 'training' ? 'info' : 'warn'}>{centre.verification_status.replaceAll('_', ' ')}</Badge>
-                  </div>
-                  <p className="mt-1 text-xs text-muted">{centre.code ?? 'No centre code'} · {centre.barangay_psgc ?? 'Barangay not assigned'}</p>
-                  <p className="mt-1 text-sm text-muted">Capacity {centre.capacity_persons ?? 'Not recorded'} · Water {centre.water_l_day ?? 'Not recorded'} L/day · Accessible {centre.accessible === null ? 'Not recorded' : centre.accessible ? 'Yes' : 'No'}</p>
-                  <p className="mt-1 text-xs text-muted">Toilets (M/F/accessible): {centre.toilets_male ?? '—'} / {centre.toilets_female ?? '—'} / {centre.toilets_accessible ?? '—'}</p>
-                  {centre.hazard_screening && <p className="mt-1 text-xs text-muted">Hazard screening: {centre.hazard_screening}</p>}
-                  {centre.note && <p className="mt-1 text-xs text-muted">{centre.note}</p>}
-                  {centre.verification_status !== 'field_verified' && <p className="mt-1 text-xs font-semibold text-warning">Field validation required before operational reliance.</p>}
-                </div>
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(18rem,1fr)]">
+          <Section title="Evacuation-centre inventory">
+            <Field label="Search centres">
+              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, code or PSGC" />
+            </Field>
+            <div className="mt-3 max-h-[32rem] space-y-2 overflow-y-auto">
+              {filteredCentres.length === 0 && (
+                <p className="text-sm text-muted">No centres match. Inventory may still be loading from Dexie.</p>
+              )}
+              {filteredCentres.map((centre) => (
+                <CentreCard
+                  key={centre.id}
+                  centre={centre}
+                  selected={selected === centre.id}
+                  onSelect={() => setSelected(centre.id)}
+                  onUseArea={() => {
+                    if (centre.covered_area_m2 != null) setPlanArea(String(centre.covered_area_m2));
+                  }}
+                />
               ))}
-              {centres.length === 0 && <p className="text-sm text-muted">No centre inventory is loaded on this device yet.</p>}
             </div>
-            <Link className="mt-3 inline-flex text-sm font-semibold text-action underline" to="/eoc/map">Open Geo-COP map →</Link>
           </Section>
-          <Section title="Candidate areas and access gaps">
-            <p className="text-sm text-muted">Candidate open areas are not designated evacuation centres. They must be assessed by the CDRRMO, CPDO, City Engineer and CSWDO, with CDRRMC endorsement as prescribed by the source register.</p>
-            <p className="mt-2 text-sm text-muted">Road travel-time catchments and route reliability are not yet computed. MODE currently shows nearest reference points by straight-line distance only.</p>
-            <p className="mt-2 text-sm text-muted">Before a site decision, validate usable area, land control, structure, hazard context, access/egress, WASH, accessibility and safe capacity.</p>
-          </Section>
+
+          <div className="space-y-4">
+            <Section title="Official capacity rule">
+              <Notice tone="warn" title="Unknown stays unknown">
+                Official capacity is shown only when verified fields support it. Otherwise the system displays
+                “Unknown – Verification Required”. Verification status is not a safety or structural certificate
+                (ADR-049 §11).
+              </Notice>
+            </Section>
+
+            <Section title="Planning worksheet (local only)">
+              <Notice tone="info" title="Not verified capacity">
+                What-if estimate using the Sphere Handbook 2018 reference parameter. Does not write to the
+                inventory, does not feed the EOC board or SitRep, and is not a City of Ormoc occupancy standard.
+              </Notice>
+              <div className="mt-3 grid gap-3">
+                <Field label="Covered floor area (m²)">
+                  <Input
+                    type="number"
+                    min={0}
+                    step="0.1"
+                    value={planArea}
+                    onChange={(e) => setPlanArea(e.target.value)}
+                    placeholder="e.g. 240"
+                  />
+                </Field>
+                <Field label="Reference rate (m² per person)">
+                  <Input
+                    type="number"
+                    min={0.5}
+                    step="0.1"
+                    value={planRate}
+                    onChange={(e) => setPlanRate(e.target.value)}
+                  />
+                </Field>
+                <div className="rounded-lg border border-line bg-sunken p-3">
+                  <p className="flex items-center gap-2 text-sm font-medium">
+                    <Calculator className="h-4 w-4" /> Planning estimate
+                  </p>
+                  <p className="mt-1 text-2xl font-semibold tabular-nums">
+                    {planPersons == null ? '—' : `${planPersons} persons`}
+                  </p>
+                  <p className="mt-2 text-xs text-muted">{SPHERE_SOURCE}</p>
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    setPlanArea('');
+                    setPlanRate(String(SPHERE_M2_PER_PERSON));
+                  }}
+                >
+                  Reset worksheet
+                </Button>
+              </div>
+            </Section>
+          </div>
         </div>
       )}
 
       {mode === 'zoning' && (
         <div className="grid gap-4 xl:grid-cols-2">
-          <Section title="Zoning and terrain references">
-            <p className="text-sm text-muted">The EOC Map includes georeferenced zoning (poblacion only), slope and topography references. They are not cadastral or survey-grade layers; confirm current zoning with CPDO.</p>
-            {CONTEXT_MAPS.map((item) => (
-              <div key={item.code} className="border-b border-line py-2 last:border-0">
-                <p className="font-medium">{item.title}</p><p className="text-xs text-muted">{item.source}</p><p className="text-xs text-muted">{item.note}</p>
-              </div>
-            ))}
-            <Link className="mt-3 inline-flex text-sm font-semibold text-action underline" to="/eoc/map">Open context overlays on Geo-COP →</Link>
+          <Section title="Context and zoning overlays">
+            <ul className="space-y-2 text-sm">
+              {CONTEXT_MAPS.map((c) => (
+                <li key={c.code} className="rounded-lg border border-line p-2">
+                  <p className="font-medium">{c.title}</p>
+                  <p className="text-xs text-muted">
+                    {c.source} · issued {c.issued}
+                  </p>
+                </li>
+              ))}
+            </ul>
           </Section>
-          <Section title="Supplied QGIS map images">
-            <p className="text-sm text-muted">The two uploaded maps show Ormoc’s elevation bands, settlements, roads/trails and City boundary. They are static visual references; no editable layer data or defensible independent georeferencing fit was supplied, so no spatial calculation is derived from the images.</p>
+          <Section title="Supplied reference images">
+            <p className="text-sm text-muted">
+              Elevation and settlement cartographic products supplied for visual reference only. They are not
+              editable GIS layers and are not used for spatial calculation or exposure estimates (ADR-049).
+            </p>
           </Section>
         </div>
       )}
 
       <Section title="Geospatial data quality and operating boundary">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <LayerStatusRow title="Ormoc 85 barangay polygons" source="OCHA COD-AB, valid 13 February 2025; PSGC keyed" status={boundaryStatus === 'loaded' ? 'available' : 'pending'} note="Operational geometry for barangay joins." />
-          <LayerStatusRow title="Hazard/context overlays" source="City CPDO-GIS / MGB / PHIVOLCS sheets" status="available" note="Map-sheet overlays, not site-specific assessments." />
-          <LayerStatusRow title="CSWD district assignments" source="City DRRMO / CSWD district cluster register" status="available" note="Separate from CDRRMO operational clusters." />
-          <LayerStatusRow title="Road and facility network" source="Requires validated City/agency vector data" status="pending" note="No road isochrone or travel-time result is generated yet." />
+          <LayerStatusRow
+            title="Ormoc 85 barangay polygons"
+            source="OCHA COD-AB, valid 13 February 2025; PSGC keyed"
+            status={boundaryStatus === 'loaded' ? 'available' : 'pending'}
+            note="Operational geometry for barangay joins."
+          />
+          <LayerStatusRow
+            title="Hazard/context overlays"
+            source="City CPDO-GIS / MGB / PHIVOLCS sheets"
+            status="available"
+            note="Map-sheet overlays, not site-specific assessments."
+          />
+          <LayerStatusRow
+            title="CSWD district assignments"
+            source="City DRRMO / CSWD district cluster register"
+            status="available"
+            note="Assignment only — not catchments or travel-time surfaces."
+          />
+          <LayerStatusRow
+            title="Evacuation-centre inventory"
+            source="City register in MODE (Dexie)"
+            status="available"
+            note="field_verified ≠ structural safety or occupancy approval."
+          />
         </div>
-        <Notice tone="warn" title="Decision-support only">GeoRaM does not issue hazard warnings, evacuation orders, shelter clearance or site-suitability certification. Check source, date, scale, validation and relevant City/agency authority before operational decisions.</Notice>
       </Section>
+
+      <Notice tone="warn" title="Decision-support only">
+        GeoRaM does not issue hazard warnings, evacuation orders, shelter clearance or site-suitability
+        certification. Check source, date, scale, validation and relevant City/agency authority before operational
+        decisions. The planning worksheet is a local what-if tool only.
+      </Notice>
     </div>
   );
 }
 
-function Metric({ icon: Icon, label, value, detail }: { icon: typeof MapPinned; label: string; value: string; detail: string }) {
-  return <div className="rounded-xl border border-line bg-surface p-3"><div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted"><Icon className="h-4 w-4" aria-hidden />{label}</div><p className="mt-2 text-2xl font-bold tabular-nums">{value}</p><p className="mt-1 text-xs text-muted">{detail}</p></div>;
+function GeoRaMMapCanvas() {
+  const box = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const [ready, setReady] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [showBarangays, setShowBarangays] = useState(true);
+  const [showFlood, setShowFlood] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    let map: maplibregl.Map | null = null;
+
+    (async () => {
+      ensureProtocol();
+      const baseErr = await basemapReady();
+      if (cancelled || !box.current) return;
+
+      const style = baseErr ? plainStyle() : baseStyle();
+      if (baseErr) setProblem(baseErr);
+
+      map = new maplibregl.Map({
+        container: box.current,
+        style,
+        center: ORMOC,
+        zoom: 11.2,
+        attributionControl: { compact: true },
+      });
+      map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+      mapRef.current = map;
+
+      map.on('load', async () => {
+        if (cancelled || !map) return;
+        try {
+          const res = await fetch('/geo/ormoc-barangays.geojson');
+          if (res.ok) {
+            const geojson = await res.json();
+            if (!map.getSource('ormoc-barangays')) {
+              map.addSource('ormoc-barangays', { type: 'geojson', data: geojson });
+              map.addLayer({
+                id: 'ormoc-barangays-fill',
+                type: 'fill',
+                source: 'ormoc-barangays',
+                paint: { 'fill-color': '#0ea5e9', 'fill-opacity': 0.12 },
+              });
+              map.addLayer({
+                id: 'ormoc-barangays-line',
+                type: 'line',
+                source: 'ormoc-barangays',
+                paint: { 'line-color': '#0369a1', 'line-width': 1.2 },
+              });
+            }
+          }
+        } catch {
+          /* boundary optional for canvas */
+        }
+
+        const flood = HAZARD_MAPS.find((h) => h.code === 'flood');
+        if (flood) {
+          map.addSource('georam-flood', {
+            type: 'image',
+            url: flood.file,
+            coordinates: flood.corners,
+          });
+          map.addLayer({
+            id: 'georam-flood',
+            type: 'raster',
+            source: 'georam-flood',
+            paint: { 'raster-opacity': 0.55 },
+            layout: { visibility: 'none' },
+          });
+        }
+        setReady(true);
+      });
+    })();
+
+    return () => {
+      cancelled = true;
+      map?.remove();
+      mapRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const vis = (id: string, on: boolean) => {
+      if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+    };
+    vis('ormoc-barangays-fill', showBarangays);
+    vis('ormoc-barangays-line', showBarangays);
+    vis('georam-flood', showFlood);
+  }, [ready, showBarangays, showFlood]);
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-3 text-sm">
+        <label className="inline-flex items-center gap-2">
+          <input type="checkbox" checked={showBarangays} onChange={(e) => setShowBarangays(e.target.checked)} />
+          OCHA barangay boundaries
+        </label>
+        <label className="inline-flex items-center gap-2">
+          <input type="checkbox" checked={showFlood} onChange={(e) => setShowFlood(e.target.checked)} />
+          Flood susceptibility sheet (ADR-028)
+        </label>
+      </div>
+      {problem && (
+        <p className="text-xs text-muted">
+          Basemap note: {problem}. Boundaries and overlays still render when available.
+        </p>
+      )}
+      <div ref={box} className="h-[min(70vh,28rem)] w-full overflow-hidden rounded-xl border border-line" />
+    </div>
+  );
 }
 
-function LayerStatusRow({ title, source, status, note }: { title: string; source: string; status: LayerStatus; note: string }) {
-  const badgeTone = status === 'available' ? 'ok' : status === 'reference' ? 'info' : 'warn';
-  return <div className="rounded-lg border border-line p-3"><div className="flex items-center justify-between gap-2"><p className="font-medium">{title}</p><Badge tone={badgeTone}>{layerText(status)}</Badge></div><p className="mt-1 text-xs text-muted">{source}</p><p className="mt-1 text-xs text-muted">{note}</p></div>;
+function CentreCard({
+  centre,
+  selected,
+  onSelect,
+  onUseArea,
+}: {
+  centre: EvacuationCentre;
+  selected: boolean;
+  onSelect: () => void;
+  onUseArea: () => void;
+}) {
+  const official =
+    centre.capacity_persons != null && centre.capacity_persons > 0
+      ? `${centre.capacity_persons} persons`
+      : 'Unknown – Verification Required';
+
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      className={
+        'w-full rounded-xl border p-3 text-left transition ' +
+        (selected ? 'border-action bg-sky-soft' : 'border-line bg-surface hover:bg-sky-soft/50')
+      }
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <p className="font-medium">{centre.name}</p>
+          <p className="text-xs text-muted">
+            {centre.code ?? 'No code'} · {centre.kind}
+            {centre.barangay_psgc ? ` · PSGC ${centre.barangay_psgc}` : ''}
+          </p>
+        </div>
+        <Badge tone={centre.verification_status === 'field_verified' ? 'success' : 'warn'}>
+          {centre.verification_status === 'field_verified' ? 'Field verified' : centre.verification_status}
+        </Badge>
+      </div>
+      <p className="mt-2 text-sm">
+        Official capacity: <span className="font-medium">{official}</span>
+      </p>
+      {centre.covered_area_m2 != null && (
+        <p className="text-xs text-muted">
+          Covered area recorded: {centre.covered_area_m2} m²{' '}
+          <button
+            type="button"
+            className="underline"
+            onClick={(e) => {
+              e.stopPropagation();
+              onUseArea();
+            }}
+          >
+            use in worksheet
+          </button>
+        </p>
+      )}
+    </button>
+  );
+}
+
+function Metric({
+  icon: Icon,
+  label,
+  value,
+  detail,
+}: {
+  icon: typeof MapPinned;
+  label: string;
+  value: string;
+  detail: string;
+}) {
+  return (
+    <div className="rounded-xl border border-line bg-surface p-3">
+      <div className="flex items-center gap-2 text-muted">
+        <Icon className="h-4 w-4" />
+        <span className="text-xs font-medium uppercase tracking-wide">{label}</span>
+      </div>
+      <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
+      <p className="text-xs text-muted">{detail}</p>
+    </div>
+  );
+}
+
+function LayerStatusRow({
+  title,
+  source,
+  status,
+  note,
+}: {
+  title: string;
+  source: string;
+  status: LayerStatus;
+  note: string;
+}) {
+  const badgeTone = status === 'available' ? 'success' : status === 'reference' ? 'info' : 'warn';
+  return (
+    <div className="rounded-lg border border-line p-3">
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-medium">{title}</p>
+        <Badge tone={badgeTone}>{layerText(status)}</Badge>
+      </div>
+      <p className="mt-1 text-xs text-muted">{source}</p>
+      <p className="mt-1 text-xs text-muted">{note}</p>
+    </div>
+  );
 }
