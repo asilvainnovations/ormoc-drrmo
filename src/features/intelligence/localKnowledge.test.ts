@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { excerptFor, scoreLocalDocument, extractTextFromHtml, findSectionHeading, extractiveSummary, expandQueryTokens, refreshManualIndex, searchLocalKnowledge } from './localKnowledge';\nimport { db } from '@/lib/db';
+import { excerptFor, scoreLocalDocument, extractTextFromHtml, findSectionHeading, extractiveSummary, expandQueryTokens, refreshManualIndex, searchLocalKnowledge } from './localKnowledge';
+import { db } from '@/lib/db';
 
 const source = {
   title: 'EOC Activation and Escalation',
