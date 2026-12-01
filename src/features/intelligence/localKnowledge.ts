@@ -40,7 +40,7 @@ export async function readFileText(file: File): Promise<string> {
       const text = await page.getTextContent();
       pages.push('[Page ' + pageNo + '] ' + text.items.map((item) => 'str' in item ? item.str : '').join(' '));
     }
-    return pages.join('\\n');
+    return pages.join('\n');
   }
   throw new Error('This importer supports PDF, TXT, Markdown, CSV and HTML. Export Office documents to PDF or text before importing.');
 }
