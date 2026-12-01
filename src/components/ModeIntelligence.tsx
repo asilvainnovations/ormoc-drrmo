@@ -252,13 +252,16 @@ async function makeAnswer(question: string): Promise<Message> {
   ]);
   const guidance = matchGuidance(question);
   const bestEvidence = evidence[0];
+  const validationLink = links.find((item) => item.kind === 'validation');
   const nextAction = guidance?.route
     ? { label: guidance.routeLabel ?? 'Open the relevant workspace', route: guidance.route }
-    : bestEvidence?.doc.route
-      ? { label: 'Open the approved source', route: bestEvidence.doc.route }
-      : links[0]
-        ? { label: 'Open the related MODE record', route: links[0].to }
-        : { label: 'Open the Manual Library', route: '/library' };
+    : validationLink
+      ? { label: 'Open Validation', route: validationLink.to }
+      : bestEvidence?.doc.route
+        ? { label: 'Open the approved source', route: bestEvidence.doc.route }
+        : links[0]
+          ? { label: 'Open the related MODE record', route: links[0].to }
+          : { label: 'Open the Manual Library', route: '/library' };
 
   if (guidance) {
     const limitation = evidence.length ? '' :
@@ -282,7 +285,7 @@ async function makeAnswer(question: string): Promise<Message> {
       id: 'a-' + Date.now(), role: 'assistant',
       text: 'I found an approved ' + sourceLabel + ': ' + bestEvidence.doc.title + '.\n\nWhat the source says: ' + sourceSummary
         + '\n\nLimit: this is a source-based summary, not a new City rule. The retrieved passage may not settle every part of your question; check the full source and its controlling authority before acting.',
-      evidence, source: 'Evidence: ' + sourceLabel + ' indexed from the approved local MODE copy.',
+      evidence, links: links.filter((item) => item.kind === 'validation'), source: 'Evidence: ' + sourceLabel + ' indexed from the approved local MODE copy.',
       nextAction,
     };
   }
