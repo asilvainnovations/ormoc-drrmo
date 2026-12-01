@@ -77,7 +77,8 @@ The EOC activation process is described here.`;
     expect(form.some((hit) => hit.doc.source === 'form' && hit.doc.status === 'approved')).toBe(true);
     expect(draft).toHaveLength(0);
   });
-\n  it('rejects passages with insufficient query-term coverage', () => {
+
+  it('rejects passages with insufficient query-term coverage', () => {
     expect(scoreLocalDocument('flood landslide tsunami volcano earthquake', source)).toBe(0);
   });
 });
