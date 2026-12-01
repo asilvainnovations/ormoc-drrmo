@@ -14,6 +14,14 @@ describe('MODE Intelligence local guidance', () => {
     expect(matchGuidance('What is the difference between an SOP and a protocol?')?.id).toBe('sop-vs-template');
   });
 
+  it('recognises the offline EOC-level question in ordinary wording', () => {
+    expect(matchGuidance('Can I change the EOC level while offline?')?.id).toBe('offline');
+  });
+
+  it('recognises a plain-language SOP and protocol comparison', () => {
+    expect(matchGuidance('What is the difference between an SOP and a protocol?')?.id).toBe('sop-vs-template');
+  });
+
   it('does not invent guidance for an unknown question', () => {
     expect(matchGuidance('How much rain will fall tomorrow?')).toBeNull();
   });
