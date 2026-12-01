@@ -6,7 +6,7 @@ export interface LocalKnowledgeDoc {
   id: string; source: LocalKnowledgeSource; title: string; locator: string;
   route?: string; body: string; status: string; updatedAt: string; fileName?: string;
 }
-export interface LocalKnowledgeHit { doc: LocalKnowledgeDoc; score: number; excerpt: string }
+export interface LocalKnowledgeHit { doc: LocalKnowledgeDoc; score: number; excerpt: string; summary: string; section?: string }
 class ModeKnowledgeDB extends Dexie {
   documents!: Table<LocalKnowledgeDoc, string>;
   constructor() {
@@ -57,7 +57,7 @@ export async function refreshManualIndex(): Promise<number> {
       id: 'manual:' + document.id + ':' + version.id,
       source: 'manual',
       title: document.code + ' — ' + document.title,
-      locator: [document.manual, document.code, document.title, 'Version ' + version.version, 'Approved'].join(' · '),
+      locator: [document.manual, document.chapter_no ? 'Chapter ' + document.chapter_no : null, document.area_no ? 'Area ' + document.area_no : null, document.code, document.title, 'Version ' + version.version, 'Approved'].filter(Boolean).join(' · '),
       route: '/library/doc/' + document.id,
       body: version.body_md,
       status: 'approved',
@@ -79,6 +79,26 @@ export function excerptFor(body: string, queryTokens: string[]): string {
   const start = Math.max(0, at - 170);
   const end = Math.min(body.length, start + 620);
   return (start ? '…' : '') + body.slice(start, end).trim() + (end < body.length ? '…' : '');
+}
+export function extractiveSummary(body: string, queryTokens: string[], maxSentences = 3): string {
+  const sentences = body.replace(/^#{1,6}\s+/gm, '').split(/(?<=[.!?])\s+|\n{2,}/)
+    .map((text, index) => ({ text: text.trim(), index }))
+    .filter((item) => item.text.length >= 35);
+  const ranked = sentences.map((item) => ({
+    ...item,
+    score: queryTokens.reduce((total, token) => total + (norm(item.text).includes(token) ? 1 : 0), 0),
+  })).filter((item) => item.score > 0).sort((a, b) => b.score - a.score || a.index - b.index).slice(0, maxSentences);
+  return ranked.sort((a, b) => a.index - b.index).map((item) => item.text).join(' ');
+}
+export function findSectionHeading(body: string, queryTokens: string[]): string | undefined {
+  const lower = body.toLocaleLowerCase('en');
+  const positions = queryTokens.map((token) => lower.indexOf(token)).filter((index) => index >= 0);
+  if (!positions.length) return undefined;
+  const firstMatch = Math.min(...positions);
+  const headings = [...body.matchAll(/^#{1,6}\s+(.+)$/gm)]
+    .filter((heading) => (heading.index ?? Number.POSITIVE_INFINITY) <= firstMatch);
+  const lastHeading = headings[headings.length - 1];
+  return lastHeading?.[1]?.trim();
 }
 export function scoreLocalDocument(question: string, doc: Pick<LocalKnowledgeDoc, 'title' | 'locator' | 'body'>): number {
   const queryTokens = tokens(question);
@@ -104,7 +124,7 @@ export async function searchLocalKnowledge(question: string, limit = 6): Promise
     if (doc.status !== 'approved') continue;
     const score = scoreLocalDocument(question, doc);
     if (!score) continue;
-    scored.push({ doc, score, excerpt: excerptFor(doc.body, queryTokens) });
+    scored.push({ doc, score, excerpt: excerptFor(doc.body, queryTokens), summary: extractiveSummary(doc.body, queryTokens), section: findSectionHeading(doc.body, queryTokens) });
   }
   return scored.sort((a, b) => b.score - a.score).slice(0, limit);
 }
@@ -124,8 +144,16 @@ export async function importLocalDocuments(files: File[]): Promise<number> {
   await indexDb.documents.bulkPut(docs);
   return docs.length;
 }
-export async function listImportedDocuments(): Promise<LocalKnowledgeDoc[]> {\n  return indexDb.documents.where('source').equals('import').toArray();\n}\nexport async function markImportedDocumentApproved(id: string): Promise<void> {\n  const doc = await indexDb.documents.get(id);\n  if (!doc || doc.source !== 'import') throw new Error('Imported document not found.');\n  await indexDb.documents.update(id, { status: 'approved' });\n}\nexport async function getKnowledgeStats() {
-  const docs = await indexDb.documents.toArray();
+export async function listImportedDocuments(): Promise<LocalKnowledgeDoc[]> {
+  return indexDb.documents.where('source').equals('import').toArray();
+}
+export async function markImportedDocumentApproved(id: string): Promise<void> {
+  const doc = await indexDb.documents.get(id);
+  if (!doc || doc.source !== 'import') throw new Error('Imported document not found.');
+  await indexDb.documents.update(id, { status: 'approved' });
+}
+export async function getKnowledgeStats() {
+  const docs = await indexDb.documents.where('status').equals('approved').toArray();
   return { count: docs.length, characters: docs.reduce((sum, d) => sum + d.body.length, 0) };
 }
 export async function clearImportedDocuments() {

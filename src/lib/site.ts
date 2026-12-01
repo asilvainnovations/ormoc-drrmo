@@ -70,5 +70,5 @@ export function setPageMeta({ title, description, path, index }: { title: string
 }
 
 /** Public, indexable routes (also written to sitemap.xml at build time; keep in step with vite.config.ts). */
-export const PUBLIC_PATHS = ['/', '/about', '/faq', '/support',
+export const PUBLIC_PATHS = ['/', '/about', '/faq', '/support', '/contact', '/mode-user-guide.html', '/mode-overview.html',
   '/policies/privacy', '/policies/terms', '/policies/accessibility', '/policies/cookies'] as const;

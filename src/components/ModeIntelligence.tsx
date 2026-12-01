@@ -10,7 +10,7 @@ import { canUseVault } from '@/features/vault/access';
 import { useAuth } from '@/lib/auth';
 import { templateIsWorkflow } from '@/features/protocols/labels';
 import { tip } from '@/components/Tooltip';
-import { refreshManualIndex, searchLocalKnowledge, importLocalDocuments, getKnowledgeStats, clearImportedDocuments, type LocalKnowledgeHit } from '@/features/intelligence/localKnowledge';
+import { refreshManualIndex, searchLocalKnowledge, importLocalDocuments, getKnowledgeStats, clearImportedDocuments, listImportedDocuments, markImportedDocumentApproved, type LocalKnowledgeHit, type LocalKnowledgeDoc } from '@/features/intelligence/localKnowledge';
 
 type Guidance = {
   id: string;
@@ -175,18 +175,21 @@ const GUIDANCE: Guidance[] = [
 // catalogue-level navigation. It is deliberately not used to answer policy
 // questions: those require a passage from the approved local document index.
 const normalise = (value: string) => value.toLocaleLowerCase('en').normalize('NFKD')
-  .replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 export function matchGuidance(question: string): Guidance | null {
   const q = normalise(question);
   if (!q) return null;
-  const words = q.split(/\\s+/).filter((word) => word.length > 2);
+  const offlineIntent = ['offline', 'without internet', 'no internet', 'no signal'].some((term) => q.includes(term));
+  if (offlineIntent) return GUIDANCE.find((item) => item.id === 'offline') ?? null;
+  const words = q.split(/\s+/).filter((word) => word.length > 2);
   const ranked = GUIDANCE.map((item) => {
     const terms = item.terms.map(normalise);
-    const score = terms.reduce((total, term) => total + (q.includes(term) ? 4 : 0), 0)
+    const score = terms.reduce((total, term) => total + (q.includes(term) ? Math.max(4, term.split(' ').length * 3) : 0), 0)
       + words.filter((word) => terms.some((term) => term.includes(word))).length;
     return { item, score };
   }).sort((a, b) => b.score - a.score);
-  return ranked[0]?.score >= 4 ? ranked[0].item : null;
+  const best = ranked[0];
+  return best && best.score >= 4 ? best.item : null;
 }
 
 async function findLocalReferences(question: string): Promise<SearchHit[]> {
@@ -197,7 +200,7 @@ async function findLocalReferences(question: string): Promise<SearchHit[]> {
   const scoreText = (text: string) => {
     const q = normalise(question), hay = normalise(text);
     if (!q || !hay) return 0;
-    return (hay.includes(q) ? 10 : 0) + q.split(/\\s+/).filter((w) => w.length > 1 && hay.includes(w)).length * 2;
+    return (hay.includes(q) ? 10 : 0) + q.split(/\s+/).filter((w) => w.length > 1 && hay.includes(w)).length * 2;
   };
   for (const d of documents) { const score = scoreText([d.code,d.title,d.manual,...(d.aliases ?? [])].join(' ')); if (score >= 2) hits.push({score,kind:'manual',title:d.code+' — '+d.title,detail:'Manual catalogue · '+d.manual+' · '+d.status,to:'/library/doc/'+d.id}); }
   for (const t of templates.filter(x => x.status !== 'retired')) { const score=scoreText([t.code,t.title,t.sop_ref??'',t.process_owner??'',t.purpose??'',t.trigger_text??''].join(' ')); if(score>=2){const wf=templateIsWorkflow(t);hits.push({score,kind:wf?'workflow':'protocol',title:t.code+' — '+t.title,detail:(wf?'Workflow':'Protocol')+' · '+(t.sop_ref??'Controlling SOP not listed'),to:(wf?'/drrm':'/drrm/protocols')+'?open='+encodeURIComponent(t.code)});} }
@@ -209,7 +212,7 @@ async function makeAnswer(question: string): Promise<Message> {
   const evidence = await searchLocalKnowledge(question, 5);
   if (evidence.length) return {
     id: 'a-' + Date.now(), role: 'assistant',
-    text: 'Retrieved passages are shown below from documents indexed on this browser. Check the cited document, approval status and effective date before applying the text.',
+    text: 'The key sentences below are selected verbatim from documents indexed on this browser. This extractive summary does not paraphrase or add policy. Check the cited document, approval status and effective date before applying the text.',
     evidence, source: 'Deterministic browser-local document search · IndexedDB · No external AI service.',
   };
   const links = await findLocalReferences(question);
@@ -259,32 +262,55 @@ const QUICK_QUESTIONS = [
 
 function LocalSourcesPanel() {
   const [stats, setStats] = useState({ count: 0, characters: 0 });
+  const [imports, setImports] = useState<LocalKnowledgeDoc[]>([]);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { void getKnowledgeStats().then(setStats).catch(() => undefined); }, []);
+  const [error, setError] = useState('');
+  const refreshStats = async () => {
+    const [nextStats, nextImports] = await Promise.all([getKnowledgeStats(), listImportedDocuments()]);
+    setStats(nextStats);
+    setImports(nextImports.sort((a, b) => a.title.localeCompare(b.title)));
+  };
+  useEffect(() => { void refreshStats().catch(() => setError('Could not read this browser’s local index.')); }, []);
   const refresh = async () => {
-    setBusy(true);
-    try { await refreshManualIndex(); setStats(await getKnowledgeStats()); }
+    setBusy(true); setError('');
+    try { await refreshManualIndex(); await refreshStats(); }
+    catch { setError('Manual index refresh failed. Check that the local Manual database has finished loading.'); }
     finally { setBusy(false); }
   };
   const importFiles = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);
     if (!files.length) return;
-    setBusy(true);
-    try { await importLocalDocuments(files); setStats(await getKnowledgeStats()); }
+    setBusy(true); setError('');
+    try { await importLocalDocuments(files); await refreshStats(); }
+    catch (err) { setError(err instanceof Error ? err.message : 'Local file import failed.'); }
     finally { setBusy(false); event.target.value = ''; }
   };
-  const clearImports = async () => { await clearImportedDocuments(); setStats(await getKnowledgeStats()); };
+  const approveImport = async (id: string) => {
+    setBusy(true); setError('');
+    try { await markImportedDocumentApproved(id); await refreshStats(); }
+    catch { setError('Could not update this document’s local approval status.'); }
+    finally { setBusy(false); }
+  };
+  const clearImports = async () => {
+    setBusy(true); setError('');
+    try { await clearImportedDocuments(); await refreshStats(); }
+    catch { setError('Could not remove imported documents from this browser.'); }
+    finally { setBusy(false); }
+  };
   return <div className="min-h-0 flex-1 overflow-y-auto p-4">
     <div className="rounded-sheet border border-line bg-paper p-4">
       <div className="flex items-center justify-between"><h3 className="font-display font-bold">Browser knowledge index</h3><ShieldCheck className="h-5 w-5 text-action" /></div>
-      <p className="mt-2 text-sm text-muted">Indexed documents: <strong>{stats.count}</strong><br />Indexed characters: <strong>{stats.characters.toLocaleString()}</strong></p>
-      <button type="button" onClick={refresh} disabled={busy} className="mt-3 min-h-10 rounded-control bg-action px-3 text-sm font-semibold text-on-action disabled:opacity-40">Refresh Manual index</button>
-      <label className="mt-4 block text-sm font-semibold">Import local documents
+      <p className="mt-2 text-sm text-muted">Searchable approved documents: <strong>{stats.count}</strong><br />Indexed characters: <strong>{stats.characters.toLocaleString()}</strong></p>
+      <button type="button" onClick={refresh} disabled={busy} className="mt-3 min-h-10 rounded-control bg-action px-3 text-sm font-semibold text-on-action disabled:opacity-40">Refresh approved Manual index</button>
+      <label className="mt-4 block text-sm font-semibold">Import a local document
         <input className="mt-2 block w-full text-sm" type="file" multiple accept=".pdf,.txt,.md,.csv,.html,.htm,text/plain,text/html,application/pdf" onChange={importFiles} />
       </label>
-      <button type="button" onClick={clearImports} className="mt-3 inline-flex min-h-9 items-center gap-2 text-sm text-bad"><Trash2 className="h-4 w-4" />Remove imported files from index</button>
+      <p className="mt-2 text-xs leading-5 text-muted">New imports are excluded from search until you confirm that each file is an approved, current document you are authorised to use. This confirmation is a local user attestation, not an official approval workflow.</p>
+      {error && <p role="alert" className="mt-3 rounded-control bg-red-50 p-2 text-sm text-red-800">{error}</p>}
+      {imports.length > 0 && <div className="mt-4 space-y-2"><h4 className="text-sm font-bold">Imported files</h4>{imports.map((doc) => <div key={doc.id} className="rounded-control border border-line bg-surface p-3"><p className="break-words text-sm font-semibold">{doc.title}</p><p className="mt-1 text-xs text-muted">{doc.status === 'approved' ? 'Approved locally for search' : 'Not searchable · approval confirmation required'}</p>{doc.status !== 'approved' && <button type="button" disabled={busy} onClick={() => approveImport(doc.id)} className="mt-2 min-h-9 rounded-control border border-line px-3 text-xs font-semibold hover:bg-sky-soft disabled:opacity-40">I confirm this is an approved, current copy</button>}</div>)}</div>}
+      <button type="button" onClick={clearImports} disabled={busy || imports.length === 0} className="mt-4 inline-flex min-h-9 items-center gap-2 text-sm text-bad disabled:opacity-40"><Trash2 className="h-4 w-4" />Remove all imported files from index</button>
     </div>
-    <p className="mt-4 text-xs leading-5 text-muted">Imported files and extracted text remain in this browser's IndexedDB. They are not uploaded or synchronised. PDF text extraction is local. Scanned/image-only PDFs need a searchable copy; no OCR is used.</p>
+    <p className="mt-4 text-xs leading-5 text-muted">Imported files and extracted text remain in this browser’s IndexedDB and are not uploaded or synchronised. PDF text extraction is local. Scanned/image-only PDFs need a searchable copy; no OCR is used.</p>
   </div>;
 }
 
@@ -437,7 +463,7 @@ export function ModeIntelligence() {
                   <div key={message.id} className={message.role === 'user' ? 'ml-8 rounded-sheet bg-action p-3 text-on-action' : 'mr-3 rounded-sheet border border-line bg-paper p-3'}>
                     <p className="whitespace-pre-wrap text-sm leading-6">{message.text}</p>
                     {message.noMatch && <p className="mt-2 inline-flex rounded-full bg-amber-100 px-2 py-1 text-xs font-bold text-amber-900">No Match Found</p>}
-                    {message.evidence?.map((hit) => <div key={hit.doc.id} className="mt-3 rounded-control border border-line bg-surface p-3"><p className="text-sm font-bold">{hit.doc.title}</p><p className="text-xs text-muted">{hit.doc.locator} · {hit.doc.status}</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6">{hit.excerpt}</p>{hit.doc.route && <Link to={hit.doc.route} onClick={() => setOpen(false)} className="mt-2 inline-flex text-sm font-semibold text-action underline">Open source document <ArrowRight className="ml-1 h-4 w-4" /></Link>}</div>)}
+                    {message.evidence?.map((hit) => <div key={hit.doc.id} className="mt-3 rounded-control border border-line bg-surface p-3"><p className="text-sm font-bold">{hit.doc.title}</p><p className="text-xs text-muted">{hit.doc.locator} · {hit.doc.status}</p>{hit.section && <p className="mt-1 text-xs font-semibold text-muted">Section: {hit.section}</p>}<p className="mt-3 text-xs font-bold uppercase tracking-wide text-muted">Relevant sentences · verbatim</p><p className="mt-1 whitespace-pre-wrap text-sm leading-6">{hit.summary || hit.excerpt}</p><details className="mt-2"><summary className="cursor-pointer text-xs font-semibold text-action">View surrounding source excerpt</summary><p className="mt-2 whitespace-pre-wrap text-sm leading-6">{hit.excerpt}</p></details>{hit.doc.route && <Link to={hit.doc.route} onClick={() => setOpen(false)} className="mt-2 inline-flex text-sm font-semibold text-action underline">Open source document <ArrowRight className="ml-1 h-4 w-4" /></Link>}</div>)}
                     {message.links && message.links.length > 0 && (
                       <ul className="mt-3 space-y-2 border-t border-line/70 pt-2">
                         {message.links.map((item) => (
