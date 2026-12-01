@@ -22,7 +22,7 @@ type Guidance = {
 };
 
 type SearchHit = { title: string; detail: string; to: string; kind: 'manual' | 'workflow' | 'protocol' | 'form' };
-type Message = { id: string; role: 'user' | 'assistant'; text: string; links?: SearchHit[]; source?: string; evidence?: LocalKnowledgeHit[]; noMatch?: boolean };
+type Message = { id: string; role: 'user' | 'assistant'; text: string; links?: SearchHit[]; source?: string; evidence?: LocalKnowledgeHit[]; noMatch?: boolean; nextAction?: { label: string; route: string } };
 
 const GUIDANCE: Guidance[] = [
   {
@@ -214,40 +214,52 @@ async function makeAnswer(question: string): Promise<Message> {
     findLocalReferences(question),
   ]);
   const guidance = matchGuidance(question);
+  const bestEvidence = evidence[0];
+  const nextAction = guidance?.route
+    ? { label: guidance.routeLabel ?? 'Open the relevant workspace', route: guidance.route }
+    : bestEvidence?.doc.route
+      ? { label: 'Open the approved source', route: bestEvidence.doc.route }
+      : links[0]
+        ? { label: 'Open the related MODE record', route: links[0].to }
+        : { label: 'Open the Manual Library', route: '/library' };
 
-  // Answer first. Retrieved passages support the answer; they do not replace it.
-  if (guidance) return {
-    id: 'a-' + Date.now(),
-    role: 'assistant',
-    text: guidance.answer,
-    evidence,
-    links: evidence.length ? undefined : links,
-    source: evidence.length
-      ? 'References: approved Manual sections stored on this device.'
-      : links.length
-        ? 'Related MODE records are listed below. Their titles are navigation aids, not proof of the answer.'
-        : 'Based on MODE workspace guidance. Check the linked procedure and current City issuance before acting.',
-  };
+  if (guidance) {
+    const limitation = evidence.length ? '' :
+      '\n\nLimit: I did not find a matching approved source passage on this device. Treat this as MODE workspace guidance, not a formal City policy or legal interpretation. Check the controlling Manual, current City issuance or responsible office before taking an authority action.';
+    return {
+      id: 'a-' + Date.now(), role: 'assistant', text: guidance.answer + limitation,
+      evidence, links: evidence.length ? undefined : links,
+      source: evidence.length
+        ? 'Evidence: approved source records indexed on this device. See the references below.'
+        : 'Basis: built-in MODE workspace guidance. No supporting approved passage was retrieved.',
+      nextAction,
+    };
+  }
 
-  // Never turn matching fragments into an answer when the question is unclear.
-  if (evidence.length) return {
-    id: 'a-' + Date.now(),
-    role: 'assistant',
-    text: 'I found related passages in the approved Manual, but they do not clearly answer your question. I have listed the relevant sections below so you can check the wording. I do not want to guess or present a search match as a rule.',
-    evidence,
-    source: 'References: approved Manual sections stored on this device.',
-  };
+  if (bestEvidence) {
+    const sourceLabel = bestEvidence.doc.source === 'manual' ? 'approved Manual section'
+      : bestEvidence.doc.source === 'protocol' ? 'approved protocol'
+        : bestEvidence.doc.source === 'workflow' ? 'approved workflow' : 'approved form';
+    const sourceSummary = bestEvidence.summary || bestEvidence.excerpt;
+    return {
+      id: 'a-' + Date.now(), role: 'assistant',
+      text: 'I found an approved ' + sourceLabel + ': ' + bestEvidence.doc.title + '.\n\nWhat the source says: ' + sourceSummary
+        + '\n\nLimit: this is a source-based summary, not a new City rule. The retrieved passage may not settle every part of your question; check the full source and its controlling authority before acting.',
+      evidence, source: 'Evidence: ' + sourceLabel + ' indexed from the approved local MODE copy.',
+      nextAction,
+    };
+  }
 
   if (links.length) return {
     id: 'a-' + Date.now(), role: 'assistant',
-    text: 'I could not find a passage that answers this question. These related records may help you find the right procedure, but their titles do not confirm what the procedure requires. Open the source or check with the responsible office.',
-    links, source: 'Related records from the local MODE catalogue.', noMatch: true,
+    text: 'I could not find an approved passage that answers this question. I found related catalogue records, but their titles do not establish what the documents require. Open the record and check its approval status, controlling SOP and full content; if authority or interpretation is unclear, refer it to the responsible office.',
+    links, source: 'Limit: catalogue metadata is a locator, not evidence of a rule.', noMatch: true, nextAction,
   };
 
   return {
     id: 'a-' + Date.now(), role: 'assistant',
-    text: 'I could not find a reliable answer in the approved Manual or local MODE catalogue. I do not want to guess about a City procedure. Please check with the responsible City office or search the Manual Library.',
-    source: 'No supporting source was available on this device.', noMatch: true,
+    text: 'I cannot give a reliable answer from the approved sources currently stored on this device. I do not want to guess about a City procedure. Check the Manual Library or refer the question to the responsible office. If the answer depends on a current issuance, confirm the latest controlled copy first.',
+    source: 'Limit: no supporting approved source was available in the local index.', noMatch: true, nextAction,
   };
 }
 
@@ -486,7 +498,7 @@ export function ModeIntelligence() {
                   <div key={message.id} className={message.role === 'user' ? 'ml-8 rounded-sheet bg-action p-3 text-on-action' : 'mr-3 rounded-sheet border border-line bg-paper p-3'}>
                     <p className="whitespace-pre-wrap text-sm leading-6">{message.text}</p>
                     {message.noMatch && <p className="mt-2 inline-flex rounded-full bg-amber-100 px-2 py-1 text-xs font-bold text-amber-900">Source not found</p>}
-                    {message.evidence && message.evidence.length > 0 && <div className="mt-4 border-t border-line/70 pt-3"><p className="text-sm font-semibold">References from the Manual</p><p className="mt-1 text-xs text-muted">These sections support the answer above. Open a source to read it in full.</p>{message.evidence.map((hit) => <div key={hit.doc.id} className="mt-2 rounded-control border border-line bg-surface p-3"><p className="text-sm font-bold">{hit.doc.title}</p><p className="text-xs text-muted">{hit.doc.locator} · {hit.doc.status}</p>{hit.section && <p className="mt-1 text-xs font-semibold text-muted">Section: {hit.section}</p>}<p className="mt-2 text-xs font-semibold text-muted">Relevant passage</p><p className="mt-1 whitespace-pre-wrap text-sm leading-6">{hit.summary || hit.excerpt}</p><details className="mt-2"><summary className="cursor-pointer text-xs font-semibold text-action">Read more from this section</summary><p className="mt-2 whitespace-pre-wrap text-sm leading-6">{hit.excerpt}</p></details>{hit.doc.route && <Link to={hit.doc.route} onClick={() => setOpen(false)} className="mt-2 inline-flex text-sm font-semibold text-action underline">Open Manual section <ArrowRight className="ml-1 h-4 w-4" /></Link>}</div>)}</div>}
+                    {message.evidence && message.evidence.length > 0 && <div className="mt-4 border-t border-line/70 pt-3"><p className="text-sm font-semibold">Approved source references</p><p className="mt-1 text-xs text-muted">The source status and locator are shown below. Open the record to check the full controlled text.</p>{message.evidence.map((hit) => <div key={hit.doc.id} className="mt-2 rounded-control border border-line bg-surface p-3"><p className="text-sm font-bold">{hit.doc.title}</p><p className="text-xs text-muted">{hit.doc.locator} · {hit.doc.status}</p>{hit.section && <p className="mt-1 text-xs font-semibold text-muted">Section: {hit.section}</p>}<p className="mt-2 text-xs font-semibold text-muted">Relevant passage</p><p className="mt-1 whitespace-pre-wrap text-sm leading-6">{hit.summary || hit.excerpt}</p><details className="mt-2"><summary className="cursor-pointer text-xs font-semibold text-action">Read more from this section</summary><p className="mt-2 whitespace-pre-wrap text-sm leading-6">{hit.excerpt}</p></details>{hit.doc.route && <Link to={hit.doc.route} onClick={() => setOpen(false)} className="mt-2 inline-flex text-sm font-semibold text-action underline">Open source record <ArrowRight className="ml-1 h-4 w-4" /></Link>}</div>)}</div>}
                     {message.links && message.links.length > 0 && (
                       <ul className="mt-3 space-y-2 border-t border-line/70 pt-2">
                         {message.links.map((item) => (
@@ -499,6 +511,7 @@ export function ModeIntelligence() {
                         ))}
                       </ul>
                     )}
+                    {message.nextAction && message.role === 'assistant' && <div className="mt-3 border-t border-line/70 pt-3"><p className="text-xs font-semibold text-muted">Next step</p><Link to={message.nextAction.route} onClick={() => setOpen(false)} className="mt-1 inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-action underline">{message.nextAction.label}<ArrowRight className="h-4 w-4" aria-hidden /></Link></div>}
                     {message.source && <p className="mt-2 text-[0.68rem] leading-4 text-muted">{message.source}</p>}
                   </div>
                 ))}
