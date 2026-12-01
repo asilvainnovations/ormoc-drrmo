@@ -1,7 +1,7 @@
-# ADR-049: EOC Geospatial Risk Assessment & Mapping Intelligence
+# ADR-049: EOC Geospatial & Rapid Mapping (GeoRaM) Intelligence
 
 ## Purpose
-Develop a GeoRaM (Geospatial Risk Assessment & Mapping) Intelligence module within the Emergency Operations Center (EOC) feature that integrates existing MODE geospatial assets and service-delivery datasets to support operational awareness, hazard intelligence, and emergency planning.
+Develop a GeoRaM Intelligence module within the Emergency Operations Center (EOC) feature that integrates existing MODE geospatial assets and service-delivery datasets to support operational awareness, hazard intelligence, and emergency planning.
 
 GeoRaM shall function as an analytical and visualization layer built upon validated local datasets. It must not introduce speculative geospatial analytics, inferred risk ratings, or unvalidated service-area modelling.
 
