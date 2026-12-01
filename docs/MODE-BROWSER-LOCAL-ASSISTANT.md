@@ -10,7 +10,7 @@ The assistant maintains a dedicated IndexedDB index in the browser. Retrieval is
 
 ## Evidence and answer policy
 - A document passage must be retrieved before the assistant can return an evidence-backed result.
-- Excerpts display document name, locator/version and status, with a link to the source document where available.
+- Extractive summaries and excerpts display document name, chapter/area locator, nearest Markdown section heading when present, version and status, with a link to the source document where available.
 - When no text evidence is retrieved, the response is NO MATCH FOUND. Catalogue suggestions, if any, are explicitly labelled as navigation only and never as evidence.
 - User-imported files start as unverified and are excluded from search. A user can attest locally that a file is an approved, current copy; this is not an official approval workflow or cryptographic verification. Users must still confirm issuer, issue date, version and currentness before operational use.
 
@@ -21,7 +21,7 @@ Imported files and extracted text are held in the current browser profile's Inde
 PDF text extraction uses PDF.js in the browser. Scanned/image-only PDFs are not OCRed; supply a searchable PDF or text export. Refresh the Manual index after controlled content updates. Imported sources can be cleared independently.
 
 ## Known limitations
-- Retrieval is deterministic keyword/lexical ranking, not semantic embedding search or generative summarisation. The current assistant does not generate paraphrased policy explanations; it returns a short retrieval notice and the source excerpt.
+- Retrieval is deterministic keyword/lexical ranking, not semantic embedding search or generative summarisation. The assistant produces a deterministic extractive summary by selecting up to three query-relevant sentences verbatim from the retrieved source, alongside the surrounding excerpt. It does not paraphrase policy or invent a summary.
 - Word/Excel/PowerPoint imports are not supported directly; export to PDF or text first.
 - Private vault storage objects are not downloaded automatically; import an authorised local copy.
 - Indexed documents are specific to one browser profile and device. Local imports are not shared with other users or devices.
