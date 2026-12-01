@@ -125,7 +125,7 @@ export async function importLocalDocuments(files: File[]): Promise<number> {
   return docs.length;
 }
 export async function listImportedDocuments(): Promise<LocalKnowledgeDoc[]> {\n  return indexDb.documents.where('source').equals('import').toArray();\n}\nexport async function markImportedDocumentApproved(id: string): Promise<void> {\n  const doc = await indexDb.documents.get(id);\n  if (!doc || doc.source !== 'import') throw new Error('Imported document not found.');\n  await indexDb.documents.update(id, { status: 'approved' });\n}\nexport async function getKnowledgeStats() {
-  const docs = await indexDb.documents.toArray();
+  const docs = await indexDb.documents.where('status').equals('approved').toArray();
   return { count: docs.length, characters: docs.reduce((sum, d) => sum + d.body.length, 0) };
 }
 export async function clearImportedDocuments() {
