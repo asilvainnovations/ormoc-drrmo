@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { excerptFor, scoreLocalDocument, extractTextFromHtml, findSectionHeading, extractiveSummary, expandQueryTokens, refreshManualIndex, searchLocalKnowledge } from './localKnowledge';
+import { excerptFor, scoreLocalDocument, extractTextFromHtml, findSectionHeading, extractiveSummary, expandQueryTokens, refreshKnowledgeIndex, searchLocalKnowledge } from './localKnowledge';
 import { db } from '@/lib/db';
 
 const source = {
@@ -68,7 +68,7 @@ The EOC activation process is described here.`;
     await db.form_templates.put({ id: 'f-approved', version: 1, code: 'FRM-TEST', title: 'Flood Impact Report', purpose: 'Record verified flood impacts', document_id: null, schema: { fields: [{ key: 'barangay', label: 'Affected barangay', type: 'text', required: true }] }, status: 'approved', rev: 1 });
     await db.form_templates.put({ id: 'f-draft', version: 1, code: 'FRM-DRAFT', title: 'Draft Evacuee Register', purpose: 'Draft only', document_id: null, schema: { fields: [] }, status: 'draft', rev: 1 });
 
-    await refreshManualIndex();
+    await refreshKnowledgeIndex();
     const protocol = await searchLocalKnowledge('What does the flood response protocol require?', 5);
     const workflow = await searchLocalKnowledge('How is recovery planning coordinated across offices?', 5);
     const form = await searchLocalKnowledge('Where is the flood impact report form?', 5);
