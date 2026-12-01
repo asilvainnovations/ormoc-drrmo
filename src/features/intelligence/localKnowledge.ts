@@ -223,7 +223,8 @@ export async function markImportedDocumentApproved(id: string): Promise<void> {
 }
 export async function getKnowledgeStats() {
   const docs = await indexDb.documents.where('status').equals('approved').toArray();
-  const evidenceDocs = docs.filter((doc) => doc.source !== 'import');\n  return { count: evidenceDocs.length, characters: evidenceDocs.reduce((sum, d) => sum + d.body.length, 0) };
+  const evidenceDocs = docs.filter((doc) => doc.source !== 'import');
+  return { count: evidenceDocs.length, characters: evidenceDocs.reduce((sum, d) => sum + d.body.length, 0) };
 }
 export async function clearImportedDocuments() {
   await indexDb.documents.where('source').equals('import').delete();
