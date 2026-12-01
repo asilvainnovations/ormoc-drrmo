@@ -17,7 +17,8 @@ class ModeKnowledgeDB extends Dexie {
 const indexDb = new ModeKnowledgeDB();
 const norm = (v: string) => v.toLocaleLowerCase('en').normalize('NFKD')
   .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-const tokens = (v: string) => [...new Set(norm(v).split(/\s+/).filter((x) => x.length > 1))];
+const STOP_WORDS = new Set(['a','an','and','are','as','at','be','by','can','does','for','from','how','i','in','is','it','of','on','or','the','to','was','what','when','where','which','who','why','with']);
+const tokens = (v: string) => [...new Set(norm(v).split(/\s+/).filter((x) => x.length > 1 && !STOP_WORDS.has(x)))];
 
 export function extractTextFromHtml(html: string): string {
   const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -71,31 +72,38 @@ export async function refreshManualIndex(): Promise<number> {
   });
   return updates.length;
 }
-function excerptFor(body: string, queryTokens: string[]): string {
-  const lower = norm(body);
-  let at = -1;
-  for (const token of queryTokens) { at = lower.indexOf(token); if (at >= 0) break; }
-  const start = Math.max(0, (at < 0 ? 0 : at) - 170);
-  return (start ? '…' : '') + body.slice(start, Math.min(body.length, start + 620)).trim() +
-    (start + 620 < body.length ? '…' : '');
+export function excerptFor(body: string, queryTokens: string[]): string {
+  const lower = body.toLocaleLowerCase('en');
+  const positions = queryTokens.map((token) => lower.indexOf(token)).filter((index) => index >= 0);
+  const at = positions.length ? Math.min(...positions) : 0;
+  const start = Math.max(0, at - 170);
+  const end = Math.min(body.length, start + 620);
+  return (start ? '…' : '') + body.slice(start, end).trim() + (end < body.length ? '…' : '');
+}
+export function scoreLocalDocument(question: string, doc: Pick<LocalKnowledgeDoc, 'title' | 'locator' | 'body'>): number {
+  const queryTokens = tokens(question);
+  if (!queryTokens.length) return 0;
+  const titleText = norm(doc.title + ' ' + doc.locator);
+  const bodyText = norm(doc.body);
+  const q = norm(question);
+  let score = titleText.includes(q) ? 12 : 0;
+  for (const term of queryTokens) {
+    if (titleText.includes(term)) score += 4;
+    if (bodyText.includes(term)) score += 1;
+  }
+  const coverage = queryTokens.filter((term) => bodyText.includes(term)).length / queryTokens.length;
+  if (coverage < 0.45 || score < 3) return 0;
+  return score + Math.round(coverage * 10);
 }
 export async function searchLocalKnowledge(question: string, limit = 6): Promise<LocalKnowledgeHit[]> {
   const queryTokens = tokens(question);
   if (!queryTokens.length) return [];
   const all = await indexDb.documents.toArray();
-  const q = norm(question);
   const scored: LocalKnowledgeHit[] = [];
   for (const doc of all) {
-    const titleText = norm(doc.title + ' ' + doc.locator);
-    const bodyText = norm(doc.body);
-    let score = titleText.includes(q) ? 12 : 0;
-    for (const term of queryTokens) {
-      if (titleText.includes(term)) score += 4;
-      if (bodyText.includes(term)) score += 1;
-    }
-    const coverage = queryTokens.filter((term) => bodyText.includes(term)).length / queryTokens.length;
-    if (coverage < 0.45 || score < 3) continue;
-    score += Math.round(coverage * 10);
+    if (doc.source === 'manual' && doc.status !== 'approved') continue;
+    const score = scoreLocalDocument(question, doc);
+    if (!score) continue;
     scored.push({ doc, score, excerpt: excerptFor(doc.body, queryTokens) });
   }
   return scored.sort((a, b) => b.score - a.score).slice(0, limit);
