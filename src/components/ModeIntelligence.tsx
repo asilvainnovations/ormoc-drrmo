@@ -182,7 +182,7 @@ export function matchGuidance(question: string): Guidance | null {
   const words = q.split(/\s+/).filter((word) => word.length > 2);
   const ranked = GUIDANCE.map((item) => {
     const terms = item.terms.map(normalise);
-    const score = terms.reduce((total, term) => total + (q.includes(term) ? 4 : 0), 0)
+    const score = terms.reduce((total, term) => total + (q.includes(term) ? Math.max(4, term.split(' ').length * 3) : 0), 0)
       + words.filter((word) => terms.some((term) => term.includes(word))).length;
     return { item, score };
   }).sort((a, b) => b.score - a.score);
