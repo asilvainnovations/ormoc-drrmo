@@ -7,7 +7,7 @@
         id: `shifting`,
         code: `ARCHETYPE A`,
         title: `Shifting the Burden`,
-        summary: `Rising operational disruptions trigger ad-hoc Executive Orders and reliance on temporary staffing (HRMO validation required) (Loop B1). While this relieves immediate crisis pressure, it erodes urgency for passing a JMC 2014-1 department ordinance and written SOPs (Loop B2) and drives Side-Effect Loop R1: institutional compliance decay (32.9% baseline).`,
+        summary: `Rising operational disruptions trigger ad-hoc orders and reliance on temporary staffing (Loop B1). While this relieves immediate crisis pressure, it erodes urgency for passing a JMC 2014-1 department ordinance and written SOPs (Loop B2) and drives Side-Effect Loop R1: institutional compliance decay (32.9% baseline).`,
         loops: [
           { id: `all`, label: `All Loops` },
           { id: `B1`, label: `B1 · Symptomatic Fix`, type: `B`, cx: 245, cy: 165, title: `Balancing Loop B1 (Symptomatic Relief)` },
@@ -25,9 +25,9 @@
           },
           {
             id: `adhoc`, x: 135, y: 175, w: 204, h: 62,
-            label: `Ad-Hoc Fixes: Event EOs\n& 43 Casual/JO Staff`,
+            label: `Ad-Hoc Fixes: Event orders\n& 43 Casual/JO Staff`,
             role: `symptom`, roleLabel: `Symptomatic Fix`,
-            desc: `Instead of codified procedures, emergencies are handled through event-specific Executive Orders, informal workarounds, and temporary job-order duty assignments.`,
+            desc: `Instead of codified procedures, emergencies are handled through event-by-event orders, informal workarounds, and temporary job-order duty assignments.`,
             evidence: `Reported workforce of ~47 personnel includes only 4 permanent plantilla employees (temporary staffing). Pre-emptive evacuations and suspensions previously relied on ad-hoc issuances.`,
             chips: [`IAT A2.3 (Score 2)`, `HRMO validation pending Plantilla`, `MR-02`]
           },
