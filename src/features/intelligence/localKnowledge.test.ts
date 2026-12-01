@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { excerptFor, scoreLocalDocument } from './localKnowledge';
+import { excerptFor, scoreLocalDocument, extractTextFromHtml } from './localKnowledge';
 
 const source = {
   title: 'EOC Activation and Escalation',
@@ -9,7 +9,7 @@ const source = {
 
 describe('browser-local MODE retrieval', () => {
   it('ranks a relevant passage above an unrelated document', () => {
-    const relevant = scoreLocalDocument('Where does the Manual describe EOC activation?', source);
+    const relevant = scoreLocalDocument('Where is EOC activation described?', source);
     const unrelated = scoreLocalDocument('What is the procurement process?', {
       title: 'Procurement Procedures', locator: 'Administrative Manual',
       body: 'Purchase requests require budget certification and procurement review.',
@@ -29,7 +29,7 @@ describe('browser-local MODE retrieval', () => {
     expect(excerpt).toContain('approved City EOC Executive Order');
   });
 
-  it('rejects passages with insufficient query-term coverage', () => {
+  it('strips scripts and navigation from imported HTML', () => {\n    expect(extractTextFromHtml('<html><body><nav>Menu</nav><main>Approved procedure</main><script>secret()</script></body></html>')).toBe('Approved procedure');\n  });\n\n  it('rejects passages with insufficient query-term coverage', () => {
     expect(scoreLocalDocument('flood landslide tsunami volcano earthquake', source)).toBe(0);
   });
 });
