@@ -5,8 +5,9 @@ Develop a GeoRaM and SDN Intelligence module within the Emergency Operations Cen
 
 GeoRaM shall function as an analytical and visualization layer built upon validated local datasets. It must not introduce speculative geospatial analytics, inferred risk ratings, or unvalidated service-area modelling.
 
-- Status: Proposed
+- Status: Accepted
 - Date: 1 December 2026
+- Accepted: 2 December 2026 (engagement lead / City direction — live MapLibre canvas, controlled flood-count seed path, planning worksheet only; service-area modelling and invented capacity remain excluded)
 
 ## Context
 
@@ -295,3 +296,12 @@ Requires no external GIS services, database migrations, or new geospatial infras
 
 ## Guiding Principle: 
 GeoRaM is an operational intelligence and visualization layer built on validated local datasets. It reveals information, evidence, provenance, and gaps, but does not invent, estimate, simulate, or certify what the data does not explicitly support.
+
+## Acceptance decisions (2 December 2026)
+
+1. **Live MapLibre canvas** inside GeoRaM is in scope. It reuses the City PMTiles basemap, OCHA 85-barangay polygons and existing hazard/context overlay catalogues (ADR-015 / ADR-028). GeoRaM remains a composition layer; it does not replace Geo-COP or MapPage.
+2. **CSWD district view** stays an assignment crosswalk only. No service-area catchments, coverage scores, travel-time or accessibility surfaces until CPDO/CSWD/CDRRMO issue approved standards and facility inventories.
+3. **Evacuation capacity.** Official capacity continues to display “Unknown – Verification Required” when required fields are missing. A local **Planning Worksheet** may apply the Sphere Handbook 2018 reference of **3.5 m² covered living space per person** (warm climate, excluding cooking/WASH) as a what-if only. The worksheet never writes to the capacity column, never feeds the EOC board or SitRep, and is labelled non-authoritative.
+4. **Flood-prone counts.** Controlled seed of validated GeoAnalyticsPH-style reports is permitted only with explicit base year and source tags; missing values stay blank / “Not assessed”. No zero-fill.
+5. **Additional City PMTiles overlay** may be registered when provenance (custodian, date, CRS, fit) is recorded. Not a replacement of the operational basemap without a separate basemap ADR update.
+6. Explicit exclusions of ADR-049 (service-area modelling, travel-time, suitability, AI risk ratings, automated warnings/evacuation recommendations) remain in force.
