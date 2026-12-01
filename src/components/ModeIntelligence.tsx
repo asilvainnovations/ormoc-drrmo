@@ -175,11 +175,11 @@ const GUIDANCE: Guidance[] = [
 // catalogue-level navigation. It is deliberately not used to answer policy
 // questions: those require a passage from the approved local document index.
 const normalise = (value: string) => value.toLocaleLowerCase('en').normalize('NFKD')
-  .replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 export function matchGuidance(question: string): Guidance | null {
   const q = normalise(question);
   if (!q) return null;
-  const words = q.split(/\\s+/).filter((word) => word.length > 2);
+  const words = q.split(/\s+/).filter((word) => word.length > 2);
   const ranked = GUIDANCE.map((item) => {
     const terms = item.terms.map(normalise);
     const score = terms.reduce((total, term) => total + (q.includes(term) ? 4 : 0), 0)
@@ -197,7 +197,7 @@ async function findLocalReferences(question: string): Promise<SearchHit[]> {
   const scoreText = (text: string) => {
     const q = normalise(question), hay = normalise(text);
     if (!q || !hay) return 0;
-    return (hay.includes(q) ? 10 : 0) + q.split(/\\s+/).filter((w) => w.length > 1 && hay.includes(w)).length * 2;
+    return (hay.includes(q) ? 10 : 0) + q.split(/\s+/).filter((w) => w.length > 1 && hay.includes(w)).length * 2;
   };
   for (const d of documents) { const score = scoreText([d.code,d.title,d.manual,...(d.aliases ?? [])].join(' ')); if (score >= 2) hits.push({score,kind:'manual',title:d.code+' — '+d.title,detail:'Manual catalogue · '+d.manual+' · '+d.status,to:'/library/doc/'+d.id}); }
   for (const t of templates.filter(x => x.status !== 'retired')) { const score=scoreText([t.code,t.title,t.sop_ref??'',t.process_owner??'',t.purpose??'',t.trigger_text??''].join(' ')); if(score>=2){const wf=templateIsWorkflow(t);hits.push({score,kind:wf?'workflow':'protocol',title:t.code+' — '+t.title,detail:(wf?'Workflow':'Protocol')+' · '+(t.sop_ref??'Controlling SOP not listed'),to:(wf?'/drrm':'/drrm/protocols')+'?open='+encodeURIComponent(t.code)});} }
