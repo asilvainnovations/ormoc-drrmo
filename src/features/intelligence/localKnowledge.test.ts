@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { excerptFor, scoreLocalDocument, extractTextFromHtml } from './localKnowledge';
+import { excerptFor, scoreLocalDocument, extractTextFromHtml, findSectionHeading } from './localKnowledge';
 
 const source = {
   title: 'EOC Activation and Escalation',
@@ -27,6 +27,14 @@ describe('browser-local MODE retrieval', () => {
     const excerpt = excerptFor(source.body, ['activated', 'authority']);
     expect(excerpt).toContain('activated');
     expect(excerpt).toContain('approved City EOC Executive Order');
+  });
+
+  it('returns the nearest Markdown section heading for a citation', () => {
+    const markdown = '# Chapter 4\
+\
+## EOC Activation\
+The EOC activation process is described here.';
+    expect(findSectionHeading(markdown, ['activation'])).toBe('EOC Activation');
   });
 
   it('strips scripts and navigation from imported HTML', () => {
