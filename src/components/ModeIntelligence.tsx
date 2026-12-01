@@ -186,7 +186,8 @@ export function matchGuidance(question: string): Guidance | null {
       + words.filter((word) => terms.some((term) => term.includes(word))).length;
     return { item, score };
   }).sort((a, b) => b.score - a.score);
-  const best = ranked[0];\n  return best && best.score >= 4 ? best.item : null;
+  const best = ranked[0];
+  return best && best.score >= 4 ? best.item : null;
 }
 
 async function findLocalReferences(question: string): Promise<SearchHit[]> {
