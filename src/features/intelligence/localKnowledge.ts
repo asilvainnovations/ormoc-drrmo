@@ -17,7 +17,24 @@ class ModeKnowledgeDB extends Dexie {
 const indexDb = new ModeKnowledgeDB();
 const norm = (v: string) => v.toLocaleLowerCase('en').normalize('NFKD')
   .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-const STOP_WORDS = new Set(['a','an','and','are','as','at','be','by','can','does','for','from','how','i','in','is','it','of','on','or','the','to','was','what','when','where','which','who','why','with']);
+const STOP_WORDS = new Set(['a','an','and','are','as','at','be','by','can','could','did','do','does','for','from','how','i','in','is','it','may','might','of','on','or','should','the','to','was','were','what','when','where','which','who','why','will','would','with']);
+
+// Map common everyday wording to the terms used in the approved Manual.
+// These are search aids only; returned answers still come from source passages.
+const QUERY_SYNONYMS: Record<string, string[]> = {
+  internet: ['online', 'connection', 'connected'],
+  signal: ['online', 'connection', 'connected'],
+  wifi: ['online', 'connection', 'connected'],
+  change: ['set', 'level change', 'activation'],
+  switch: ['set', 'level change', 'activation'],
+  level: ['activation', 'operational level'],
+  eoc: ['emergency operations center', 'activation'],
+  difference: ['definition', 'distinction', 'kind'],
+  protocol: ['point of action', 'incident procedure', 'procedure'],
+  sop: ['standard operating procedure', 'manual procedure'],
+  steps: ['procedure', 'sequence'],
+  offline: ['local', 'sync', 'connection'],
+};
 const tokens = (v: string) => [...new Set(norm(v).split(/\s+/).filter((x) => x.length > 1 && !STOP_WORDS.has(x)))];
 
 export function extractTextFromHtml(html: string): string {
@@ -100,23 +117,36 @@ export function findSectionHeading(body: string, queryTokens: string[]): string 
   const lastHeading = headings[headings.length - 1];
   return lastHeading?.[1]?.trim();
 }
+export function expandQueryTokens(question: string): string[] {
+  const base = tokens(question);
+  const expanded = new Set(base);
+  for (const token of base) for (const synonym of QUERY_SYNONYMS[token] ?? []) {
+    for (const part of tokens(synonym)) expanded.add(part);
+  }
+  return [...expanded];
+}
+
+const baseWeight = (term: string, originals: string[]) => originals.includes(term) ? 1 : 0.5;
+
 export function scoreLocalDocument(question: string, doc: Pick<LocalKnowledgeDoc, 'title' | 'locator' | 'body'>): number {
   const queryTokens = tokens(question);
+  const searchTokens = expandQueryTokens(question);
   if (!queryTokens.length) return 0;
   const titleText = norm(doc.title + ' ' + doc.locator);
   const bodyText = norm(doc.body);
   const q = norm(question);
   let score = titleText.includes(q) ? 12 : 0;
-  for (const term of queryTokens) {
+  for (const term of searchTokens) {
     if (titleText.includes(term)) score += 4;
-    if (bodyText.includes(term)) score += 1;
+    if (bodyText.includes(term)) score += baseWeight(term, queryTokens) * 1;
   }
-  const coverage = queryTokens.filter((term) => bodyText.includes(term)).length / queryTokens.length;
-  if (coverage < 0.45 || score < 3) return 0;
+  const coverage = queryTokens.filter((term) => bodyText.includes(term) || (QUERY_SYNONYMS[term] ?? []).some((syn) => bodyText.includes(norm(syn)))).length / queryTokens.length;
+  if (coverage < 0.35 || score < 2) return 0;
   return score + Math.round(coverage * 10);
 }
 export async function searchLocalKnowledge(question: string, limit = 6): Promise<LocalKnowledgeHit[]> {
   const queryTokens = tokens(question);
+  const searchTokens = expandQueryTokens(question);
   if (!queryTokens.length) return [];
   const all = await indexDb.documents.toArray();
   const scored: LocalKnowledgeHit[] = [];
@@ -124,7 +154,7 @@ export async function searchLocalKnowledge(question: string, limit = 6): Promise
     if (doc.status !== 'approved') continue;
     const score = scoreLocalDocument(question, doc);
     if (!score) continue;
-    scored.push({ doc, score, excerpt: excerptFor(doc.body, queryTokens), summary: extractiveSummary(doc.body, queryTokens), section: findSectionHeading(doc.body, queryTokens) });
+    scored.push({ doc, score, excerpt: excerptFor(doc.body, searchTokens), summary: extractiveSummary(doc.body, searchTokens), section: findSectionHeading(doc.body, searchTokens) });
   }
   return scored.sort((a, b) => b.score - a.score).slice(0, limit);
 }
