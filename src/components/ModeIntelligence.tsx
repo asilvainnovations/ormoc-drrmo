@@ -193,8 +193,9 @@ export function matchGuidance(question: string): Guidance | null {
 }
 
 async function findLocalReferences(question: string): Promise<SearchHit[]> {
-  const [documents, templates, forms] = await Promise.all([
+  const [documents, templates, forms, reviewItems, decisions] = await Promise.all([
     db.moo_documents.toArray(), db.protocol_templates.toArray(), db.form_templates.toArray(),
+    db.manual_review_items.toArray(), db.outstanding_decisions.toArray(),
   ]);
   const hits: Array<SearchHit & { score: number }> = [];
   const scoreText = (text: string) => {
@@ -202,10 +203,25 @@ async function findLocalReferences(question: string): Promise<SearchHit[]> {
     if (!q || !hay) return 0;
     return (hay.includes(q) ? 10 : 0) + q.split(/\s+/).filter((w) => w.length > 1 && hay.includes(w)).length * 2;
   };
-  for (const d of documents) { const score = scoreText([d.code,d.title,d.manual,...(d.aliases ?? [])].join(' ')); if (score >= 2) hits.push({score,kind:'manual',title:d.code+' — '+d.title,detail:'Manual catalogue · '+d.manual+' · '+d.status,to:'/library/doc/'+d.id}); }
-  for (const t of templates.filter(x => x.status !== 'retired')) { const score=scoreText([t.code,t.title,t.sop_ref??'',t.process_owner??'',t.purpose??'',t.trigger_text??''].join(' ')); if(score>=2){const wf=templateIsWorkflow(t);hits.push({score,kind:wf?'workflow':'protocol',title:t.code+' — '+t.title,detail:(wf?'Workflow':'Protocol')+' · '+(t.sop_ref??'Controlling SOP not listed'),to:(wf?'/drrm':'/drrm/protocols')+'?open='+encodeURIComponent(t.code)});} }
-  for (const f of forms.filter(x => x.status !== 'retired')) {const score=scoreText([f.code,f.title,f.purpose??''].join(' '));if(score>=2)hits.push({score,kind:'form',title:f.code+' — '+f.title,detail:'DRRM form catalogue · '+f.status,to:'/drrm/forms?open='+encodeURIComponent(f.code)});}
-
+  for (const d of documents) {
+    const score = scoreText([d.code, d.title, d.manual, ...(d.aliases ?? [])].join(' '));
+    if (score >= 2) hits.push({ score, kind: 'manual', title: d.code + ' — ' + d.title,
+      detail: 'Manual catalogue · ' + d.manual + ' · ' + d.status, to: '/library/doc/' + d.id });
+  }
+  for (const t of templates.filter((item) => item.status !== 'retired')) {
+    const score = scoreText([t.code, t.title, t.sop_ref ?? '', t.process_owner ?? '', t.purpose ?? '', t.trigger_text ?? ''].join(' '));
+    if (score >= 2) {
+      const workflow = templateIsWorkflow(t);
+      hits.push({ score, kind: workflow ? 'workflow' : 'protocol', title: t.code + ' — ' + t.title,
+        detail: (workflow ? 'Workflow' : 'Protocol') + ' · ' + t.status + ' · ' + (t.sop_ref ?? 'Controlling SOP not listed'),
+        to: (workflow ? '/drrm' : '/drrm/protocols') + '?open=' + encodeURIComponent(t.code) });
+    }
+  }
+  for (const form of forms.filter((item) => item.status !== 'retired')) {
+    const score = scoreText([form.code, form.title, form.purpose ?? ''].join(' '));
+    if (score >= 2) hits.push({ score, kind: 'form', title: form.code + ' — ' + form.title,
+      detail: 'DRRM form catalogue · ' + form.status, to: '/drrm/forms?open=' + encodeURIComponent(form.code) });
+  }
   for (const item of reviewItems) {
     const score = scoreText([item.source_tracker_id, item.title, item.description ?? '', item.chapter_ref ?? '',
       item.section_ref ?? '', item.task ?? '', item.required_action ?? '', item.lead_office ?? ''].join(' '));
@@ -223,7 +239,7 @@ async function findLocalReferences(question: string): Promise<SearchHit[]> {
         + ' · Evidence required: ' + (item.evidence_required ?? 'not specified'),
       to: '/governance' });
   }
-\n  return hits.sort((a,b)=>b.score-a.score).slice(0,5).map(({score:_s,...h})=>h);
+  return hits.sort((a, b) => b.score - a.score).slice(0, 5).map(({ score: _score, ...hit }) => hit);
 }
 
 async function makeAnswer(question: string): Promise<Message> {
@@ -273,7 +289,9 @@ async function makeAnswer(question: string): Promise<Message> {
 
   if (links.length) return {
     id: 'a-' + Date.now(), role: 'assistant',
-    text: links.some((item) => item.kind === 'validation')\n      ? 'I could not find an approved Manual or procedure passage that settles this question. I found related validation-tracker records instead. They show what is still under review, who leads the item and what evidence or decision is expected; they are not approved policy. Open Validation to check the current record and follow up with the named lead office.'\n      : 'I could not find an approved passage that answers this question. I found related catalogue records, but their titles do not establish what the documents require. Open the record and check its approval status, controlling SOP and full content; if authority or interpretation is unclear, refer it to the responsible office.',
+    text: links.some((item) => item.kind === 'validation')
+      ? 'I could not find an approved Manual or procedure passage that settles this question. I found related validation-tracker records instead. They show what is still under review, who leads the item and what evidence or decision is expected; they are not approved policy. Open Validation to check the current record and follow up with the named lead office.'
+      : 'I could not find an approved passage that answers this question. I found related catalogue records, but their titles do not establish what the documents require. Open the record and check its approval status, controlling SOP and full content; if authority or interpretation is unclear, refer it to the responsible office.',
     links, source: 'Limit: catalogue metadata is a locator, not evidence of a rule.', noMatch: true, nextAction,
   };
 
