@@ -97,83 +97,96 @@
 <link rel="icon" href="/favicon.png" type="image/png"/>
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"/>
 <style>
+    /*
+      MODE token bridge.
+      These aliases deliberately resolve to the application's shared RGB tokens.
+      ThemeProvider applies .light / .dark to <html>; system mode is handled below.
+    */
     :root {
       color-scheme: light;
+      /* Shared MODE design tokens (RGB triplets, matching src/styles/tokens.css). */
+      --paper: 238 245 251;
+      --surface: 255 255 255;
+      --sunken: 227 235 242;
+      --ink: 19 40 61;
+      --muted: 81 96 110;
+      --line: 201 213 224;
+      --action: 15 61 102;
+      --on-action: 255 255 255;
+      --sky: 47 134 200;
+      --sky-soft: 220 238 251;
+      --accent: 214 104 18;
+      --accent-bright: 240 122 26;
+      --accent-ink: 168 74 5;
+      --accent-soft: 252 232 216;
+      --on-strong: 255 255 255;
+      --focus: 209 96 12;
+      --ok: 11 112 70;
+      --ok-soft: 221 242 231;
+      --warn: 122 86 0;
+      --warn-soft: 251 240 211;
+      --bad: 180 35 24;
+      --bad-soft: 252 231 229;
+      --info: 31 100 168;
+      --info-soft: 223 237 250;
+      --scrim: 7 22 38;
 
-      /* MODE Design System Tokens + Briefing Dossier Architecture */
-      --background: #EEF5FB;
-      --surface-container-low: #FFFFFF;
-      --surface-container: #E3EEF7;
-      --surface-container-high: #D5E5F2;
+      --background: rgb(var(--paper));
+      --surface-container-low: rgb(var(--surface));
+      --surface-container: rgb(var(--sunken));
+      --surface-container-high: rgb(var(--line));
+      --on-surface: rgb(var(--ink));
+      --on-surface-variant: rgb(var(--muted));
+      --outline: rgb(var(--ink));
+      --outline-variant: rgb(var(--line));
+      --primary: rgb(var(--action));
+      --on-primary: rgb(var(--on-action));
+      --primary-container: rgb(var(--accent));
+      --on-primary-container: rgb(var(--on-strong));
+      --secondary: rgb(var(--sky));
+      --tertiary: rgb(var(--accent-ink));
+      --error: rgb(var(--bad));
+      --on-error: rgb(var(--on-strong));
+      --accent-orange: rgb(var(--accent));
+      --accent-orange-ink: rgb(var(--accent-ink));
+      --accent-orange-tint: rgb(var(--accent-soft));
+      --accent-blue: rgb(var(--sky));
+      --accent-blue-ink: rgb(var(--action));
+      --accent-blue-tint: rgb(var(--sky-soft));
+      --navy-tint: rgb(var(--sunken));
+      --positive: rgb(var(--ok));
+      --positive-tint: rgb(var(--ok-soft));
+      --warning: rgb(var(--warn));
+      --warning-tint: rgb(var(--warn-soft));
+      --error-tint: rgb(var(--bad-soft));
+      --data-1: rgb(var(--accent));
+      --data-2: rgb(var(--accent-ink));
+      --data-3: rgb(var(--sky));
+      --data-4: rgb(var(--ok));
+      --data-context: rgb(var(--muted));
 
-      /* Ink */
-      --on-surface: #13283D;
-      --on-surface-variant: #425B73;
+      --font-headline: "Montserrat", "Segoe UI", system-ui, sans-serif;
+      --font-body: "Poppins", "Segoe UI", system-ui, sans-serif;
+      --font-metric: "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+      --font-label: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
 
-      /* Rules */
-      --outline: #13283D;
-      --outline-variant: #C6D8E8;
-
-      /* Accents */
-      --primary: #13283D;
-      --on-primary: #FFFFFF;
-      --primary-container: #D66812;
-      --on-primary-container: #FFFFFF;
-      --secondary: #2F86C8;
-      --tertiary: #A34B07;
-      --error: #B42318;
-      --on-error: #FFFFFF;
-
-      /* Accessible Ink & Tint Tokens for Orange & Sky Blue */
-      --accent-orange: #D66812;
-      --accent-orange-ink: #A34B07;
-      --accent-orange-tint: #FDECE0;
-      --accent-blue: #2F86C8;
-      --accent-blue-ink: #1C6299;
-      --accent-blue-tint: #E5F1FA;
-      --navy-tint: #E7EEF5;
-
-      /* Semantic */
-      --positive: #1A7A4C;
-      --positive-tint: #E4F4EC;
-      --warning: #A34B07;
-      --warning-tint: #FDECE0;
-      --error-tint: #FEECEB;
-      --focus: #2F86C8;
-
-      /* Data Series */
-      --data-1: #D66812;
-      --data-2: #A34B07;
-      --data-3: #2F86C8;
-      --data-4: #1A7A4C;
-      --data-context: #9DB5CA;
-
-      /* Typography */
-      --font-headline: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
-      --font-body: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
-      --font-metric: 'Roboto Condensed', 'Arial Narrow', system-ui, sans-serif;
-      --font-label: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-
-      /* Type Scale (Dashboard / Explorer) */
       --display-size: clamp(1.65rem, 1.35rem + 1.15vw, 2.25rem);
       --headline-size: clamp(1.2rem, 1.05rem + 0.45vw, 1.45rem);
       --subhead-size: clamp(1.02rem, 0.98rem + 0.2vw, 1.15rem);
       --body-size: clamp(0.9375rem, 0.9rem + 0.12vw, 1rem);
       --label-size: 0.75rem;
 
-      /* Shape & Rules */
       --rounded: 0.25rem;
       --rounded-lg: 0.5rem;
       --rounded-full: 999px;
       --badge-radius: 0.25rem;
       --section-rule: 2px solid var(--outline);
       --card-border: 1px solid var(--outline-variant);
-      --shadow-card: 0 2px 8px rgb(19 40 61 / 0.05);
-      --shadow-elevated: 0 8px 24px rgb(19 40 61 / 0.10);
+      --shadow-card: 0 2px 8px rgb(var(--ink) / 0.05);
+      --shadow-elevated: 0 8px 24px rgb(var(--ink) / 0.10);
       --heading-tracking: -0.02em;
       --label-tracking: 0.07em;
 
-      /* Spacing Scale */
       --space-xs: 0.25rem;
       --space-sm: 0.5rem;
       --space-md: 1rem;
@@ -181,12 +194,42 @@
       --space-xl: 2.5rem;
       --space-2xl: 4rem;
 
-      /* Motion */
       --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
       --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
       --dur-micro: 120ms;
       --dur-short: 220ms;
       --dur-long: 420ms;
+    }
+
+    /* Values below mirror the application's .dark theme tokens. */
+    :root.dark {
+      color-scheme: dark;
+      --paper: 10 22 34; --surface: 17 34 58; --sunken: 24 45 72;
+      --ink: 230 238 246; --muted: 162 179 196; --line: 37 64 95;
+      --action: 140 200 242; --on-action: 10 22 34;
+      --sky: 120 186 238; --sky-soft: 22 52 84;
+      --accent: 255 148 70; --accent-bright: 255 148 70; --accent-ink: 255 168 104; --accent-soft: 74 42 14;
+      --focus: 255 148 70; --scrim: 0 0 0; --on-strong: 10 22 34;
+      --ok: 95 207 151; --ok-soft: 18 58 42;
+      --warn: 242 192 96; --warn-soft: 61 48 16;
+      --bad: 255 138 126; --bad-soft: 69 32 29;
+      --info: 141 190 245; --info-soft: 22 48 79;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not(.light):not(.dark) {
+        color-scheme: dark;
+        --paper: 10 22 34; --surface: 17 34 58; --sunken: 24 45 72;
+        --ink: 230 238 246; --muted: 162 179 196; --line: 37 64 95;
+        --action: 140 200 242; --on-action: 10 22 34;
+        --sky: 120 186 238; --sky-soft: 22 52 84;
+        --accent: 255 148 70; --accent-bright: 255 148 70; --accent-ink: 255 168 104; --accent-soft: 74 42 14;
+        --focus: 255 148 70; --scrim: 0 0 0; --on-strong: 10 22 34;
+        --ok: 95 207 151; --ok-soft: 18 58 42;
+        --warn: 242 192 96; --warn-soft: 61 48 16;
+        --bad: 255 138 126; --bad-soft: 69 32 29;
+        --info: 141 190 245; --info-soft: 22 48 79;
+      }
     }
 
     /* Base Reset */
@@ -206,7 +249,7 @@
 
     /* Focus Ring */
     :focus-visible {
-      outline: 3px solid var(--focus);
+      outline: 3px solid rgb(var(--focus));
       outline-offset: 2px;
     }
 
@@ -219,6 +262,10 @@
       overflow: hidden;
     }
     .page-grid * { min-width: 0; }
+    .page-grid img, .page-grid svg, .page-grid canvas { max-width: 100%; }
+    .page-grid, .section-card, .guide-panel, .workspace-nav { overflow-wrap: anywhere; }
+    button, input, select { font: inherit; }
+    button:disabled, input:disabled, select:disabled { opacity: .55; cursor: not-allowed; }
 
     /* Dossier Header & Masthead */
     .masthead {
@@ -1177,7 +1224,7 @@
 .mode-header{background:var(--surface-container-low);border-bottom:1px solid var(--outline-variant);box-shadow:var(--shadow-card)}
 .mode-header-inner{max-width:1320px;margin:0 auto;padding:var(--space-sm) var(--space-lg);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-sm) var(--space-md)}
 .mode-brand{display:inline-flex;align-items:center;gap:.65rem;min-height:44px;text-decoration:none;color:var(--on-surface)}
-.mode-logo{width:40px;height:40px;border-radius:50%;flex-shrink:0}
+.mode-seals{display:inline-flex;align-items:center;gap:.5rem;flex-shrink:0}.mode-logo{width:40px;height:40px;border:2px solid rgb(var(--accent-bright));border-radius:50%;background:#fff;flex-shrink:0}
 .mode-brand-text{display:grid;line-height:1.15}
 .mode-brand-name{font-family:var(--font-headline);font-weight:700;font-size:1.15rem;letter-spacing:var(--heading-tracking);color:var(--primary)}
 .mode-brand-sub{font-family:var(--font-label);font-size:.68rem;letter-spacing:.05em;text-transform:uppercase;color:var(--on-surface-variant)}
@@ -1189,7 +1236,7 @@
 .back-home-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-sm)}
 .home-button{display:inline-flex;align-items:center;gap:.6rem;min-height:44px;padding:.35rem 1rem .35rem .4rem;border-radius:var(--rounded-full);background:var(--surface-container-low);border:1px solid var(--outline-variant);box-shadow:var(--shadow-card);color:var(--on-surface);font-weight:600;font-size:.9rem;text-decoration:none;transition:border-color var(--dur-micro) var(--ease-out),transform var(--dur-micro) var(--ease-out)}
 .home-button:hover{border-color:var(--accent-orange);transform:translateX(-2px)}
-.home-button-logo{width:32px;height:32px;border-radius:50%}
+.home-button-seals{display:inline-flex;align-items:center;gap:.35rem}.home-button-logo{width:32px;height:32px;border:2px solid rgb(var(--accent-bright));border-radius:50%;background:#fff}
 .home-button-arrow{font-family:var(--font-label);color:var(--accent-orange-ink)}
 .breadcrumb{display:flex;flex-wrap:wrap;gap:.35rem;margin:0;padding:0;list-style:none;font-family:var(--font-label);font-size:var(--label-size);text-transform:uppercase;letter-spacing:.05em;color:var(--on-surface-variant)}
 .breadcrumb li+li::before{content:"/";margin-right:.35rem;color:var(--outline-variant)}
@@ -1230,6 +1277,22 @@
 @media print{.mode-header,.skip-link,.back-home-row,.site-footer{display:none}}
 </style>
 <link rel="stylesheet" href="/systems-archetypes.css">
+<script>
+  (function () {
+    try {
+      var saved = localStorage.getItem('theme');
+      var root = document.documentElement;
+      root.classList.remove('light', 'dark');
+      if (saved === 'light' || saved === 'dark') {
+        root.classList.add(saved);
+      } else if (saved === 'system' || !saved) {
+        root.classList.add(window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      }
+    } catch (_) {
+      /* Storage may be unavailable; CSS system preference remains the fallback. */
+    }
+  })();
+</script>
 </head>
 <!-- Integrated build: full dashboard base + supplied archetype explorer; IAT v1.7 metrics corrected; no unverified staffing ratio. -->
 <body>
@@ -1238,7 +1301,7 @@
 <header class="mode-header">
 <div class="mode-header-inner">
 <a class="mode-brand" href="/" aria-label="MODE home: Ormoc City DRRMO and EOC">
-<img alt="" class="mode-logo" height="40" src="/brand/cdrrmo-seal-128.png" width="40"/>
+<span class="mode-seals" aria-hidden="true"><img alt="" class="mode-logo" height="40" src="/brand/ormoc-city-seal-128.webp" width="40"/><img alt="" class="mode-logo" height="40" src="/brand/cdrrmo-seal-128.webp" width="40"/></span>
 <span class="mode-brand-text"><span class="mode-brand-name">MODE</span><span class="mode-brand-sub">Ormoc City DRRMO &amp; EOC</span></span>
 </a>
 <nav aria-label="MODE site" class="mode-nav">
@@ -1254,7 +1317,7 @@
 <!-- Back to MODE Home + breadcrumb -->
 <div class="back-home-row">
 <a class="home-button" href="/">
-<img alt="" class="home-button-logo" height="32" src="/brand/cdrrmo-seal-128.png" width="32"/>
+<span class="home-button-seals" aria-hidden="true"><img alt="" class="home-button-logo" height="32" src="/brand/ormoc-city-seal-128.webp" width="32"/><img alt="" class="home-button-logo" height="32" src="/brand/cdrrmo-seal-128.webp" width="32"/></span>
 <span class="home-button-arrow" aria-hidden="true">&larr;</span>
 <span>Back to MODE Home</span>
 </a>
@@ -1307,6 +1370,27 @@
 </article>
 </section>
 </section>
+<!-- IAT Scorecards -->
+
+<section class="section-card iat-scorecard-section" id="iat-scorecards" aria-labelledby="iat-scorecard-title">
+ <div class="section-header"><div><h2 class="section-title" id="iat-scorecard-title">Institutional Assessment Tool (IAT) Scorecards &amp; Version Context</h2>
+ <p class="section-sub">Accordion view keeps indicator groups scannable on mobile. Only v1.7 values are quantified here; earlier versions are retained as version-history context without inventing intermediate scores.</p></div></div>
+ <div class="iat-version-row"><label class="field-label" for="iat-version">Assessment version</label><select id="iat-version" class="field-control" aria-describedby="iat-version-note"><option value="v1.7" selected>v1.7 · 11 November 2026 · quantified baseline</option><option value="v1.5-1.6">v1.5–v1.6 · intermediate revisions · score series not reproduced</option><option value="v1.4">v1.4 · prior revision · score series not reproduced</option><option value="v1.3">v1.3 · prior revision · score series not reproduced</option><option value="v1.1">v1.1 · initial revision · score series not reproduced</option></select><p id="iat-version-note" class="figure-note">Version selector documents the assessment lineage. It does not imply that comparable historical scores are available in this dashboard.</p></div>
+ <div class="iat-score-grid">
+  <article class="figure-card figure-card--orange"><span class="figure-label">Mandatory compliance · as filed</span><span class="figure-value figure-value--orange">32.9%</span><p class="figure-note">26 of 79 mandatory indicators met, as filed.</p></article>
+  <article class="figure-card figure-card--blue"><span class="figure-label">Mandatory compliance · adjusted</span><span class="figure-value figure-value--blue">33.3%</span><p class="figure-note">26 of 78 after excluding B2.7 marked N/A.</p></article>
+  <article class="figure-card figure-card--navy"><span class="figure-label">Combined IMI · as filed</span><span class="figure-value">1.98 / 4</span><p class="figure-note">Parts A and B, as filed.</p></article>
+  <article class="figure-card figure-card--green"><span class="figure-label">Combined IMI · adjusted</span><span class="figure-value">2.00 / 4</span><p class="figure-note">Recalculated excluding B2.7 N/A.</p></article>
+ </div>
+ <div class="iat-accordion" role="group" aria-label="IAT part scorecards">
+  <details class="iat-accordion-item" open><summary><span>Part A · CDRRMO institutional assessment</span><strong>82 indicators · IMI 2.06 · Developing</strong></summary><div class="iat-accordion-body"><p><strong>Mandatory indicators:</strong> 20 of 51 met. <strong>High-priority gaps:</strong> 18.</p><p>Part A assesses the CDRRMO institutional domains. The reported scorecard identifies structural gaps in legal institutionalization, staffing/positions, anticipatory action, warning-to-action, information/reporting, command/resources, evacuation, and documented procedures.</p></div></details>
+  <details class="iat-accordion-item"><summary><span>Part B · EOC institutional assessment</span><strong>43 indicators · IMI 1.89 · Developing</strong></summary><div class="iat-accordion-body"><p><strong>Mandatory indicators:</strong> 6 of 27 met. <strong>High-priority gaps:</strong> 11.</p><p>The EOC scorecard highlights the need for a formal EOC instrument, approved staffing/alternate roster, clear ICS–EOC interface, and documented operational routines. B2.7 is marked N/A and is excluded only in the adjusted combined calculations.</p></div></details>
+  <details class="iat-accordion-item"><summary><span>Part C · Cross-office interface assessment</span><strong>15 indicators · Index 1.41 / 4.00</strong></summary><div class="iat-accordion-body"><p>Part C is a separate cross-office interface assessment and is not included in the Parts A and B combined IMI or mandatory compliance denominator. It identifies two high-priority interface gaps and should be read as a test of lead-office coordination, accountability, and evidence exchange.</p></div></details>
+  <details class="iat-accordion-item"><summary><span>Combined assessment · Parts A and B</span><strong>125 indicators · IMI 1.98 as filed</strong></summary><div class="iat-accordion-body"><p>Parts A and B contain 125 indicators (82 + 43). The combined as-filed IMI is 1.98 / 4.00; excluding B2.7 N/A gives 2.00 / 4.00. The mandatory compliance calculation is 26/79 = 32.9% as filed, or 26/78 = 33.3% excluding B2.7 N/A. These are distinct calculations and should not be conflated.</p></div></details>
+ </div>
+ <p class="figure-note">Data note: Part C’s 15 indicators and 1.41 index are presented separately. High-priority gap counts are 18 (A) + 11 (B) = 29 across Parts A and B, plus 2 Part C interface gaps reported separately. No staffing ratio is asserted.</p>
+</section>
+
 <!-- Learn the Diagram Language (collapsed by default) -->
 <details class="guide-panel" id="diagram-guide">
 <summary>
@@ -1394,26 +1478,6 @@
 </div>
 </div>
 </details>
-<!-- IAT Scorecards -->
-
-<section class="section-card iat-scorecard-section" id="iat-scorecards" aria-labelledby="iat-scorecard-title">
- <div class="section-header"><div><h2 class="section-title" id="iat-scorecard-title">Institutional Assessment Tool (IAT) Scorecards &amp; Version Context</h2>
- <p class="section-sub">Accordion view keeps indicator groups scannable on mobile. Only v1.7 values are quantified here; earlier versions are retained as version-history context without inventing intermediate scores.</p></div></div>
- <div class="iat-version-row"><label class="field-label" for="iat-version">Assessment version</label><select id="iat-version" class="field-control" aria-describedby="iat-version-note"><option value="v1.7" selected>v1.7 · 11 November 2026 · quantified baseline</option><option value="v1.5-1.6">v1.5–v1.6 · intermediate revisions · score series not reproduced</option><option value="v1.4">v1.4 · prior revision · score series not reproduced</option><option value="v1.3">v1.3 · prior revision · score series not reproduced</option><option value="v1.1">v1.1 · initial revision · score series not reproduced</option></select><p id="iat-version-note" class="figure-note">Version selector documents the assessment lineage. It does not imply that comparable historical scores are available in this dashboard.</p></div>
- <div class="iat-score-grid">
-  <article class="figure-card figure-card--orange"><span class="figure-label">Mandatory compliance · as filed</span><span class="figure-value figure-value--orange">32.9%</span><p class="figure-note">26 of 79 mandatory indicators met, as filed.</p></article>
-  <article class="figure-card figure-card--blue"><span class="figure-label">Mandatory compliance · adjusted</span><span class="figure-value figure-value--blue">33.3%</span><p class="figure-note">26 of 78 after excluding B2.7 marked N/A.</p></article>
-  <article class="figure-card figure-card--navy"><span class="figure-label">Combined IMI · as filed</span><span class="figure-value">1.98 / 4</span><p class="figure-note">Parts A and B, as filed.</p></article>
-  <article class="figure-card figure-card--green"><span class="figure-label">Combined IMI · adjusted</span><span class="figure-value">2.00 / 4</span><p class="figure-note">Recalculated excluding B2.7 N/A.</p></article>
- </div>
- <div class="iat-accordion" role="group" aria-label="IAT part scorecards">
-  <details class="iat-accordion-item" open><summary><span>Part A · CDRRMO institutional assessment</span><strong>82 indicators · IMI 2.06 · Developing</strong></summary><div class="iat-accordion-body"><p><strong>Mandatory indicators:</strong> 20 of 51 met. <strong>High-priority gaps:</strong> 18.</p><p>Part A assesses the CDRRMO institutional domains. The reported scorecard identifies structural gaps in legal institutionalization, staffing/positions, anticipatory action, warning-to-action, information/reporting, command/resources, evacuation, and documented procedures.</p></div></details>
-  <details class="iat-accordion-item"><summary><span>Part B · EOC institutional assessment</span><strong>43 indicators · IMI 1.89 · Developing</strong></summary><div class="iat-accordion-body"><p><strong>Mandatory indicators:</strong> 6 of 27 met. <strong>High-priority gaps:</strong> 11.</p><p>The EOC scorecard highlights the need for a formal EOC instrument, approved staffing/alternate roster, clear ICS–EOC interface, and documented operational routines. B2.7 is marked N/A and is excluded only in the adjusted combined calculations.</p></div></details>
-  <details class="iat-accordion-item"><summary><span>Part C · Cross-office interface assessment</span><strong>15 indicators · Index 1.41 / 4.00</strong></summary><div class="iat-accordion-body"><p>Part C is a separate cross-office interface assessment and is not included in the Parts A and B combined IMI or mandatory compliance denominator. It identifies two high-priority interface gaps and should be read as a test of lead-office coordination, accountability, and evidence exchange.</p></div></details>
-  <details class="iat-accordion-item"><summary><span>Combined assessment · Parts A and B</span><strong>125 indicators · IMI 1.98 as filed</strong></summary><div class="iat-accordion-body"><p>Parts A and B contain 125 indicators (82 + 43). The combined as-filed IMI is 1.98 / 4.00; excluding B2.7 N/A gives 2.00 / 4.00. The mandatory compliance calculation is 26/79 = 32.9% as filed, or 26/78 = 33.3% excluding B2.7 N/A. These are distinct calculations and should not be conflated.</p></div></details>
- </div>
- <p class="figure-note">Data note: Part C’s 15 indicators and 1.41 index are presented separately. High-priority gap counts are 18 (A) + 11 (B) = 29 across Parts A and B, plus 2 Part C interface gaps reported separately. No staffing ratio is asserted.</p>
-</section>
 
 <!-- Primary Workspace Navigation -->
 <nav aria-label="Workbench Views" class="workspace-nav">
@@ -1448,7 +1512,7 @@
 <button class="btn btn-secondary" data-on-click="hideStatusBanner" type="button">Dismiss</button>
 </div>
 <!-- VIEW 01: SYSTEMS ARCHETYPES &amp; CAUSAL LOOP DIAGRAMS -->
-<section aria-labelledby="tab-cld" class="view-panel is-active" id="view-cld" role="tabpanel">
+<section aria-labelledby="tab-cld" class="view-panel is-active" id="view-cld" role="tabpanel" tabindex="0">
 
 <section aria-label="Integrated systems archetype explorer" class="section-card archetype-integration-card">
 <div class="section-header"><div><h2 class="section-title">01. Systems Archetypes &amp; Causal Loop Diagrams</h2>
@@ -1457,7 +1521,7 @@
 <p class="section-sub"><a href="/systems-diagnosis-archetypes.html" target="_blank" rel="noopener noreferrer">Open the archetypes on their own page</a> (new tab).</p>
 </section></section>
 <!-- VIEW 02: DONELLA MEADOWS HIERARCHY OF LEVERAGE POINTS -->
-<section aria-labelledby="tab-leverage" class="view-panel" id="view-leverage" role="tabpanel">
+<section aria-labelledby="tab-leverage" class="view-panel" id="view-leverage" role="tabpanel" tabindex="0">
 <div class="section-card">
 <div class="section-header">
 <div>
@@ -1499,7 +1563,7 @@
 </div>
 </section>
 <!-- VIEW 03: BEHAVIOR OVER TIME (BOT) INTERACTIVE GRAPHS -->
-<section aria-labelledby="tab-bot" class="view-panel" id="view-bot" role="tabpanel">
+<section aria-labelledby="tab-bot" class="view-panel" id="view-bot" role="tabpanel" tabindex="0">
 <div class="section-card">
 <div class="section-header">
 <div>
@@ -1597,7 +1661,7 @@
 </div>
 </section>
 <!-- VIEW 04: CREST ICEBERG &amp; 10-CHAPTER TRACEABILITY MATRIX -->
-<section aria-labelledby="tab-iceberg" class="view-panel" id="view-iceberg" role="tabpanel">
+<section aria-labelledby="tab-iceberg" class="view-panel" id="view-iceberg" role="tabpanel" tabindex="0">
 <div class="section-card">
 <div class="section-header">
 <div>
@@ -1679,7 +1743,7 @@
 <footer class="site-footer">
 <div class="site-footer-inner">
 <a class="home-button" href="/">
-<img alt="" class="home-button-logo" height="32" src="/brand/cdrrmo-seal-128.png" width="32"/>
+<span class="home-button-seals" aria-hidden="true"><img alt="" class="home-button-logo" height="32" src="/brand/ormoc-city-seal-128.webp" width="32"/><img alt="" class="home-button-logo" height="32" src="/brand/cdrrmo-seal-128.webp" width="32"/></span>
 <span class="home-button-arrow" aria-hidden="true">&larr;</span>
 <span>Back to MODE Home</span>
 </a>
