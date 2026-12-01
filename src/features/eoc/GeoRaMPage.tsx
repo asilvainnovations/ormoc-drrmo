@@ -6,7 +6,6 @@
  * Planning worksheet applies Sphere 2018 3.5 m²/person as a local what-if only.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -14,7 +13,9 @@ import {
   Activity, AlertTriangle, Calculator, Layers3, MapPinned, ShieldCheck, Users, Waves,
 } from 'lucide-react';
 import { db } from '@/lib/db';
-import { Badge, Button, Field, Input, Notice, PageHeader, Section, Select, Tabs } from '@/components/ui';
+import {
+  Badge, Button, ButtonLink, Field, Input, Notice, PageHeader, Section, Select, Tabs,
+} from '@/components/ui';
 import { EOC_TABS } from './labels';
 import { CSWD_DISTRICTS } from './cswdDistricts';
 import { HAZARD_MAPS } from './map/hazardMaps';
@@ -202,12 +203,13 @@ export function GeoRaMPage() {
           <p className="mt-3 text-sm text-muted">
             Basemap: City PMTiles. Boundaries: OCHA COD-AB (valid_on 2025-02-13), PSGC keyed. Hazard sheets are
             georeferenced image overlays (ADR-028) — not site-specific assessments. For capture and official layer
-            management use{' '}
-            <Link className="underline" to="/eoc/map">
-              Geo-COP / Map
-            </Link>
-            .
+            management use the Geo-COP map.
           </p>
+          <div className="mt-3">
+            <ButtonLink to="/eoc/map" variant="secondary" tip="Open the full Geo-COP map for capture and official layer management">
+              Open Geo-COP map
+            </ButtonLink>
+          </div>
         </Section>
       )}
 
@@ -225,12 +227,12 @@ export function GeoRaMPage() {
               flood-prone counts (base year + source tagged) is the only permitted path for new numbers.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <Link to="/eoc/map">
-                <Button variant="secondary">Open Geo-COP map</Button>
-              </Link>
-              <Link to="/eoc/risk">
-                <Button variant="secondary">City risk profile</Button>
-              </Link>
+              <ButtonLink to="/eoc/map" variant="secondary" tip="Open the Geo-COP map with hazard overlays">
+                Open Geo-COP map
+              </ButtonLink>
+              <ButtonLink to="/eoc/risk" variant="secondary" tip="Open the City risk profile">
+                City risk profile
+              </ButtonLink>
             </div>
           </Section>
           <Section title="Hazard map sheets (catalogue)">
@@ -256,15 +258,17 @@ export function GeoRaMPage() {
             (ADR-049 exclusion).
           </Notice>
           <div className="mt-3 flex flex-wrap items-end gap-3">
-            <Field label="Filter district">
-              <Select value={district} onChange={(e) => setDistrict(e.target.value)}>
-                <option value="all">All six districts</option>
-                {CSWD_DISTRICTS.map((d) => (
-                  <option key={d.code} value={d.code}>
-                    {d.code}
-                  </option>
-                ))}
-              </Select>
+            <Field label="Filter district" tip="Show one CSWD district or all six">
+              {(id) => (
+                <Select id={id} value={district} onChange={(e) => setDistrict(e.target.value)}>
+                  <option value="all">All six districts</option>
+                  {CSWD_DISTRICTS.map((d) => (
+                    <option key={d.code} value={d.code}>
+                      {d.code}
+                    </option>
+                  ))}
+                </Select>
+              )}
             </Field>
           </div>
           <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -290,8 +294,15 @@ export function GeoRaMPage() {
       {mode === 'evacuation' && (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(18rem,1fr)]">
           <Section title="Evacuation-centre inventory">
-            <Field label="Search centres">
-              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, code or PSGC" />
+            <Field label="Search centres" tip="Filter the inventory by name, code or barangay PSGC">
+              {(id) => (
+                <Input
+                  id={id}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Name, code or PSGC"
+                />
+              )}
             </Field>
             <div className="mt-3 max-h-[32rem] space-y-2 overflow-y-auto">
               {filteredCentres.length === 0 && (
@@ -326,24 +337,30 @@ export function GeoRaMPage() {
                 inventory, does not feed the EOC board or SitRep, and is not a City of Ormoc occupancy standard.
               </Notice>
               <div className="mt-3 grid gap-3">
-                <Field label="Covered floor area (m²)">
-                  <Input
-                    type="number"
-                    min={0}
-                    step="0.1"
-                    value={planArea}
-                    onChange={(e) => setPlanArea(e.target.value)}
-                    placeholder="e.g. 240"
-                  />
+                <Field label="Covered floor area (m²)" tip="Usable covered floor area for the what-if estimate">
+                  {(id) => (
+                    <Input
+                      id={id}
+                      type="number"
+                      min={0}
+                      step="0.1"
+                      value={planArea}
+                      onChange={(e) => setPlanArea(e.target.value)}
+                      placeholder="e.g. 240"
+                    />
+                  )}
                 </Field>
-                <Field label="Reference rate (m² per person)">
-                  <Input
-                    type="number"
-                    min={0.5}
-                    step="0.1"
-                    value={planRate}
-                    onChange={(e) => setPlanRate(e.target.value)}
-                  />
+                <Field label="Reference rate (m² per person)" tip="Defaults to Sphere 3.5 m²; adjust only for planning scenarios">
+                  {(id) => (
+                    <Input
+                      id={id}
+                      type="number"
+                      min={0.5}
+                      step="0.1"
+                      value={planRate}
+                      onChange={(e) => setPlanRate(e.target.value)}
+                    />
+                  )}
                 </Field>
                 <div className="rounded-lg border border-line bg-sunken p-3">
                   <p className="flex items-center gap-2 text-sm font-medium">
@@ -357,6 +374,7 @@ export function GeoRaMPage() {
                 <Button
                   type="button"
                   variant="secondary"
+                  tip="Clear the planning worksheet and restore the Sphere default rate"
                   onClick={() => {
                     setPlanArea('');
                     setPlanRate(String(SPHERE_M2_PER_PERSON));
@@ -579,7 +597,7 @@ function CentreCard({
             {centre.barangay_psgc ? ` · PSGC ${centre.barangay_psgc}` : ''}
           </p>
         </div>
-        <Badge tone={centre.verification_status === 'field_verified' ? 'success' : 'warn'}>
+        <Badge tone={centre.verification_status === 'field_verified' ? 'ok' : 'warn'}>
           {centre.verification_status === 'field_verified' ? 'Field verified' : centre.verification_status}
         </Badge>
       </div>
@@ -639,7 +657,7 @@ function LayerStatusRow({
   status: LayerStatus;
   note: string;
 }) {
-  const badgeTone = status === 'available' ? 'success' : status === 'reference' ? 'info' : 'warn';
+  const badgeTone = status === 'available' ? 'ok' : status === 'reference' ? 'info' : 'warn';
   return (
     <div className="rounded-lg border border-line p-3">
       <div className="flex items-center justify-between gap-2">
