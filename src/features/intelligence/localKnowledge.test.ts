@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { excerptFor, scoreLocalDocument, extractTextFromHtml, findSectionHeading, extractiveSummary } from './localKnowledge';
+import { excerptFor, scoreLocalDocument, extractTextFromHtml, findSectionHeading, extractiveSummary, expandQueryTokens } from './localKnowledge';
 
 const source = {
   title: 'EOC Activation and Escalation',
@@ -45,6 +45,13 @@ The EOC activation process is described here.`;
 
   it('strips scripts and navigation from imported HTML', () => {
     expect(extractTextFromHtml('<html><body><nav>Menu</nav><main>Approved procedure</main><script>secret()</script></body></html>')).toBe('Approved procedure');
+  });
+
+  it('expands everyday wording into Manual search terms without changing the displayed source text', () => {
+    const terms = expandQueryTokens('Can I switch the EOC level without internet?');
+    expect(terms).toContain('activation');
+    expect(terms).toContain('connection');
+    expect(scoreLocalDocument('Can I switch the EOC level without internet?', source)).toBeGreaterThan(0);
   });
 
   it('rejects passages with insufficient query-term coverage', () => {
