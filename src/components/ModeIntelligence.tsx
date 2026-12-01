@@ -10,7 +10,7 @@ import { canUseVault } from '@/features/vault/access';
 import { useAuth } from '@/lib/auth';
 import { templateIsWorkflow } from '@/features/protocols/labels';
 import { tip } from '@/components/Tooltip';
-import { refreshManualIndex, searchLocalKnowledge, importLocalDocuments, getKnowledgeStats, clearImportedDocuments, type LocalKnowledgeHit } from '@/features/intelligence/localKnowledge';
+import { refreshManualIndex, searchLocalKnowledge, importLocalDocuments, getKnowledgeStats, clearImportedDocuments, listImportedDocuments, markImportedDocumentApproved, type LocalKnowledgeHit, type LocalKnowledgeDoc } from '@/features/intelligence/localKnowledge';
 
 type Guidance = {
   id: string;
@@ -259,32 +259,55 @@ const QUICK_QUESTIONS = [
 
 function LocalSourcesPanel() {
   const [stats, setStats] = useState({ count: 0, characters: 0 });
+  const [imports, setImports] = useState<LocalKnowledgeDoc[]>([]);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { void getKnowledgeStats().then(setStats).catch(() => undefined); }, []);
+  const [error, setError] = useState('');
+  const refreshStats = async () => {
+    const [nextStats, nextImports] = await Promise.all([getKnowledgeStats(), listImportedDocuments()]);
+    setStats(nextStats);
+    setImports(nextImports.sort((a, b) => a.title.localeCompare(b.title)));
+  };
+  useEffect(() => { void refreshStats().catch(() => setError('Could not read this browser’s local index.')); }, []);
   const refresh = async () => {
-    setBusy(true);
-    try { await refreshManualIndex(); setStats(await getKnowledgeStats()); }
+    setBusy(true); setError('');
+    try { await refreshManualIndex(); await refreshStats(); }
+    catch { setError('Manual index refresh failed. Check that the local Manual database has finished loading.'); }
     finally { setBusy(false); }
   };
   const importFiles = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);
     if (!files.length) return;
-    setBusy(true);
-    try { await importLocalDocuments(files); setStats(await getKnowledgeStats()); }
+    setBusy(true); setError('');
+    try { await importLocalDocuments(files); await refreshStats(); }
+    catch (err) { setError(err instanceof Error ? err.message : 'Local file import failed.'); }
     finally { setBusy(false); event.target.value = ''; }
   };
-  const clearImports = async () => { await clearImportedDocuments(); setStats(await getKnowledgeStats()); };
+  const approveImport = async (id: string) => {
+    setBusy(true); setError('');
+    try { await markImportedDocumentApproved(id); await refreshStats(); }
+    catch { setError('Could not update this document’s local approval status.'); }
+    finally { setBusy(false); }
+  };
+  const clearImports = async () => {
+    setBusy(true); setError('');
+    try { await clearImportedDocuments(); await refreshStats(); }
+    catch { setError('Could not remove imported documents from this browser.'); }
+    finally { setBusy(false); }
+  };
   return <div className="min-h-0 flex-1 overflow-y-auto p-4">
     <div className="rounded-sheet border border-line bg-paper p-4">
       <div className="flex items-center justify-between"><h3 className="font-display font-bold">Browser knowledge index</h3><ShieldCheck className="h-5 w-5 text-action" /></div>
-      <p className="mt-2 text-sm text-muted">Indexed documents: <strong>{stats.count}</strong><br />Indexed characters: <strong>{stats.characters.toLocaleString()}</strong></p>
-      <button type="button" onClick={refresh} disabled={busy} className="mt-3 min-h-10 rounded-control bg-action px-3 text-sm font-semibold text-on-action disabled:opacity-40">Refresh Manual index</button>
-      <label className="mt-4 block text-sm font-semibold">Import local documents
+      <p className="mt-2 text-sm text-muted">Searchable approved documents: <strong>{stats.count}</strong><br />Indexed characters: <strong>{stats.characters.toLocaleString()}</strong></p>
+      <button type="button" onClick={refresh} disabled={busy} className="mt-3 min-h-10 rounded-control bg-action px-3 text-sm font-semibold text-on-action disabled:opacity-40">Refresh approved Manual index</button>
+      <label className="mt-4 block text-sm font-semibold">Import a local document
         <input className="mt-2 block w-full text-sm" type="file" multiple accept=".pdf,.txt,.md,.csv,.html,.htm,text/plain,text/html,application/pdf" onChange={importFiles} />
       </label>
-      <button type="button" onClick={clearImports} className="mt-3 inline-flex min-h-9 items-center gap-2 text-sm text-bad"><Trash2 className="h-4 w-4" />Remove imported files from index</button>
+      <p className="mt-2 text-xs leading-5 text-muted">New imports are excluded from search until you confirm that each file is an approved, current document you are authorised to use. This confirmation is a local user attestation, not an official approval workflow.</p>
+      {error && <p role="alert" className="mt-3 rounded-control bg-red-50 p-2 text-sm text-red-800">{error}</p>}
+      {imports.length > 0 && <div className="mt-4 space-y-2"><h4 className="text-sm font-bold">Imported files</h4>{imports.map((doc) => <div key={doc.id} className="rounded-control border border-line bg-surface p-3"><p className="break-words text-sm font-semibold">{doc.title}</p><p className="mt-1 text-xs text-muted">{doc.status === 'approved' ? 'Approved locally for search' : 'Not searchable · approval confirmation required'}</p>{doc.status !== 'approved' && <button type="button" disabled={busy} onClick={() => approveImport(doc.id)} className="mt-2 min-h-9 rounded-control border border-line px-3 text-xs font-semibold hover:bg-sky-soft disabled:opacity-40">I confirm this is an approved, current copy</button>}</div>)}</div>}
+      <button type="button" onClick={clearImports} disabled={busy || imports.length === 0} className="mt-4 inline-flex min-h-9 items-center gap-2 text-sm text-bad disabled:opacity-40"><Trash2 className="h-4 w-4" />Remove all imported files from index</button>
     </div>
-    <p className="mt-4 text-xs leading-5 text-muted">Imported files and extracted text remain in this browser's IndexedDB. They are not uploaded or synchronised. PDF text extraction is local. Scanned/image-only PDFs need a searchable copy; no OCR is used.</p>
+    <p className="mt-4 text-xs leading-5 text-muted">Imported files and extracted text remain in this browser’s IndexedDB and are not uploaded or synchronised. PDF text extraction is local. Scanned/image-only PDFs need a searchable copy; no OCR is used.</p>
   </div>;
 }
 
