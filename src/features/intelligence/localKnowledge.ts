@@ -1,7 +1,7 @@
 import Dexie, { type Table } from 'dexie';
 import { db } from '@/lib/db';
 
-export type LocalKnowledgeSource = 'manual' | 'import';
+export type LocalKnowledgeSource = 'manual' | 'protocol' | 'workflow' | 'form' | 'import';
 export interface LocalKnowledgeDoc {
   id: string; source: LocalKnowledgeSource; title: string; locator: string;
   route?: string; body: string; status: string; updatedAt: string; fileName?: string;
@@ -61,7 +61,7 @@ export async function readFileText(file: File): Promise<string> {
   }
   throw new Error('This importer supports PDF, TXT, Markdown, CSV and HTML. Export Office documents to PDF or text before importing.');
 }
-export async function refreshManualIndex(): Promise<number> {
+export async function refreshKnowledgeIndex(): Promise<number> {
   const docs = await db.moo_documents.toArray();
   const updates: LocalKnowledgeDoc[] = [];
   for (const document of docs) {
@@ -81,10 +81,49 @@ export async function refreshManualIndex(): Promise<number> {
       updatedAt: version.updated_at ?? version.created_at ?? new Date().toISOString(),
     });
   }
-  // Replace the Manual portion of the index so removed, superseded or newly
-  // unapproved documents cannot remain searchable as stale evidence.
+  // Index only approved operational templates and forms. Their registry status is
+  // the controlling publication state; drafts and retired items are never evidence.
+  const approvedTemplates = await db.protocol_templates.where('status').equals('approved').toArray();
+  for (const template of approvedTemplates) {
+    const steps = await db.protocol_steps.where('template_id').equals(template.id).sortBy('seq');
+    const workflow = template.kind === 'workflow';
+    const body = [
+      template.purpose ? 'Purpose: ' + template.purpose : '',
+      template.trigger_text ? 'Trigger: ' + template.trigger_text : '',
+      template.sop_ref ? 'Controlling SOP: ' + template.sop_ref : '',
+      template.process_owner ? 'Process owner: ' + template.process_owner : '',
+      ...steps.map((step) => 'Step ' + step.seq + ': ' + step.instruction),
+    ].filter(Boolean).join('\n');
+    if (!body.trim()) continue;
+    updates.push({
+      id: (workflow ? 'workflow:' : 'protocol:') + template.id,
+      source: workflow ? 'workflow' : 'protocol',
+      title: template.code + ' — ' + template.title,
+      locator: ['MODE ' + (workflow ? 'Workflow' : 'Protocol') + ' Registry', template.code,
+        'Approved revision ' + template.template_rev, template.sop_ref ? 'Controlling SOP ' + template.sop_ref : null,
+        template.process_owner ? 'Owner ' + template.process_owner : null].filter(Boolean).join(' · '),
+      route: (workflow ? '/drrm' : '/drrm/protocols') + '?open=' + encodeURIComponent(template.code),
+      body, status: 'approved', updatedAt: template.updated_at ?? template.created_at ?? new Date().toISOString(),
+    });
+  }
+  const approvedForms = await db.form_templates.where('status').equals('approved').toArray();
+  for (const form of approvedForms) {
+    const fields = form.schema?.fields ?? [];
+    const body = [form.purpose ? 'Purpose: ' + form.purpose : '',
+      'Fields: ' + fields.map((field) => field.label + (field.required ? ' (required)' : '')).join('; ')].filter(Boolean).join('\n');
+    if (!body.trim()) continue;
+    updates.push({ id: 'form:' + form.id, source: 'form', title: form.code + ' — ' + form.title,
+      locator: ['MODE Form Registry', form.code, 'Approved revision ' + form.rev].join(' · '),
+      route: '/drrm/forms?open=' + encodeURIComponent(form.code), body, status: 'approved',
+      updatedAt: form.updated_at ?? form.created_at ?? new Date().toISOString() });
+  }
+
+  // Replace every controlled source portion in one transaction. This removes
+  // stale or newly unapproved records instead of leaving old evidence searchable.
   await indexDb.transaction('rw', indexDb.documents, async () => {
-    await indexDb.documents.where('source').equals('manual').delete();
+    for (const source of ['manual', 'protocol', 'workflow', 'form'] as const) {
+      await indexDb.documents.where('source').equals(source).delete();
+    }
     if (updates.length) await indexDb.documents.bulkPut(updates);
   });
   return updates.length;
@@ -151,7 +190,7 @@ export async function searchLocalKnowledge(question: string, limit = 6): Promise
   const all = await indexDb.documents.toArray();
   const scored: LocalKnowledgeHit[] = [];
   for (const doc of all) {
-    if (doc.status !== 'approved') continue;
+    if (doc.status !== 'approved' || doc.source === 'import') continue;
     const score = scoreLocalDocument(question, doc);
     if (!score) continue;
     scored.push({ doc, score, excerpt: excerptFor(doc.body, searchTokens), summary: extractiveSummary(doc.body, searchTokens), section: findSectionHeading(doc.body, searchTokens) });
@@ -177,14 +216,15 @@ export async function importLocalDocuments(files: File[]): Promise<number> {
 export async function listImportedDocuments(): Promise<LocalKnowledgeDoc[]> {
   return indexDb.documents.where('source').equals('import').toArray();
 }
-export async function markImportedDocumentApproved(id: string): Promise<void> {
+export async function markImportedDocumentLocallyReviewed(id: string): Promise<void> {
   const doc = await indexDb.documents.get(id);
   if (!doc || doc.source !== 'import') throw new Error('Imported document not found.');
-  await indexDb.documents.update(id, { status: 'approved' });
+  await indexDb.documents.update(id, { status: 'locally-reviewed-unverified' });
 }
 export async function getKnowledgeStats() {
   const docs = await indexDb.documents.where('status').equals('approved').toArray();
-  return { count: docs.length, characters: docs.reduce((sum, d) => sum + d.body.length, 0) };
+  const evidenceDocs = docs.filter((doc) => doc.source !== 'import');
+  return { count: evidenceDocs.length, characters: evidenceDocs.reduce((sum, d) => sum + d.body.length, 0) };
 }
 export async function clearImportedDocuments() {
   await indexDb.documents.where('source').equals('import').delete();

@@ -10,7 +10,7 @@ import { canUseVault } from '@/features/vault/access';
 import { useAuth } from '@/lib/auth';
 import { templateIsWorkflow } from '@/features/protocols/labels';
 import { tip } from '@/components/Tooltip';
-import { refreshManualIndex, searchLocalKnowledge, importLocalDocuments, getKnowledgeStats, clearImportedDocuments, listImportedDocuments, markImportedDocumentApproved, type LocalKnowledgeHit, type LocalKnowledgeDoc } from '@/features/intelligence/localKnowledge';
+import { refreshKnowledgeIndex, searchLocalKnowledge, importLocalDocuments, getKnowledgeStats, clearImportedDocuments, listImportedDocuments, markImportedDocumentLocallyReviewed, type LocalKnowledgeHit, type LocalKnowledgeDoc } from '@/features/intelligence/localKnowledge';
 
 type Guidance = {
   id: string;
@@ -21,8 +21,8 @@ type Guidance = {
   routeLabel?: string;
 };
 
-type SearchHit = { title: string; detail: string; to: string; kind: 'manual' | 'workflow' | 'protocol' | 'form' };
-type Message = { id: string; role: 'user' | 'assistant'; text: string; links?: SearchHit[]; source?: string; evidence?: LocalKnowledgeHit[]; noMatch?: boolean };
+type SearchHit = { title: string; detail: string; to: string; kind: 'manual' | 'workflow' | 'protocol' | 'form' | 'validation' };
+type Message = { id: string; role: 'user' | 'assistant'; text: string; links?: SearchHit[]; source?: string; evidence?: LocalKnowledgeHit[]; noMatch?: boolean; nextAction?: { label: string; route: string } };
 
 const GUIDANCE: Guidance[] = [
   {
@@ -193,8 +193,9 @@ export function matchGuidance(question: string): Guidance | null {
 }
 
 async function findLocalReferences(question: string): Promise<SearchHit[]> {
-  const [documents, templates, forms] = await Promise.all([
+  const [documents, templates, forms, reviewItems, decisions] = await Promise.all([
     db.moo_documents.toArray(), db.protocol_templates.toArray(), db.form_templates.toArray(),
+    db.manual_review_items.toArray(), db.outstanding_decisions.toArray(),
   ]);
   const hits: Array<SearchHit & { score: number }> = [];
   const scoreText = (text: string) => {
@@ -202,52 +203,105 @@ async function findLocalReferences(question: string): Promise<SearchHit[]> {
     if (!q || !hay) return 0;
     return (hay.includes(q) ? 10 : 0) + q.split(/\s+/).filter((w) => w.length > 1 && hay.includes(w)).length * 2;
   };
-  for (const d of documents) { const score = scoreText([d.code,d.title,d.manual,...(d.aliases ?? [])].join(' ')); if (score >= 2) hits.push({score,kind:'manual',title:d.code+' — '+d.title,detail:'Manual catalogue · '+d.manual+' · '+d.status,to:'/library/doc/'+d.id}); }
-  for (const t of templates.filter(x => x.status !== 'retired')) { const score=scoreText([t.code,t.title,t.sop_ref??'',t.process_owner??'',t.purpose??'',t.trigger_text??''].join(' ')); if(score>=2){const wf=templateIsWorkflow(t);hits.push({score,kind:wf?'workflow':'protocol',title:t.code+' — '+t.title,detail:(wf?'Workflow':'Protocol')+' · '+(t.sop_ref??'Controlling SOP not listed'),to:(wf?'/drrm':'/drrm/protocols')+'?open='+encodeURIComponent(t.code)});} }
-  for (const f of forms.filter(x => x.status !== 'retired')) {const score=scoreText([f.code,f.title,f.purpose??''].join(' '));if(score>=2)hits.push({score,kind:'form',title:f.code+' — '+f.title,detail:'DRRM form catalogue',to:'/drrm/forms?open='+encodeURIComponent(f.code)});}
-  return hits.sort((a,b)=>b.score-a.score).slice(0,5).map(({score:_s,...h})=>h);
+  for (const d of documents) {
+    const score = scoreText([d.code, d.title, d.manual, ...(d.aliases ?? [])].join(' '));
+    if (score >= 2) hits.push({ score, kind: 'manual', title: d.code + ' — ' + d.title,
+      detail: 'Manual catalogue · ' + d.manual + ' · ' + d.status, to: '/library/doc/' + d.id });
+  }
+  for (const t of templates.filter((item) => item.status !== 'retired')) {
+    const score = scoreText([t.code, t.title, t.sop_ref ?? '', t.process_owner ?? '', t.purpose ?? '', t.trigger_text ?? ''].join(' '));
+    if (score >= 2) {
+      const workflow = templateIsWorkflow(t);
+      hits.push({ score, kind: workflow ? 'workflow' : 'protocol', title: t.code + ' — ' + t.title,
+        detail: (workflow ? 'Workflow' : 'Protocol') + ' · ' + t.status + ' · ' + (t.sop_ref ?? 'Controlling SOP not listed'),
+        to: (workflow ? '/drrm' : '/drrm/protocols') + '?open=' + encodeURIComponent(t.code) });
+    }
+  }
+  for (const form of forms.filter((item) => item.status !== 'retired')) {
+    const score = scoreText([form.code, form.title, form.purpose ?? ''].join(' '));
+    if (score >= 2) hits.push({ score, kind: 'form', title: form.code + ' — ' + form.title,
+      detail: 'DRRM form catalogue · ' + form.status, to: '/drrm/forms?open=' + encodeURIComponent(form.code) });
+  }
+  for (const item of reviewItems) {
+    const score = scoreText([item.source_tracker_id, item.title, item.description ?? '', item.chapter_ref ?? '',
+      item.section_ref ?? '', item.task ?? '', item.required_action ?? '', item.lead_office ?? ''].join(' '));
+    if (score >= 2) hits.push({ score, kind: 'validation', title: item.source_tracker_id + ' — ' + item.title,
+      detail: 'Validation register · ' + item.validation_status.replace(/_/g, ' ') + ' · ' + item.review_status.replace(/_/g, ' ')
+        + ' · Lead: ' + (item.lead_office ?? 'not assigned')
+        + (item.printed_pages ? ' · Locator: ' + item.printed_pages : ' · Manual page/paragraph locator pending'),
+      to: '/governance' });
+  }
+  for (const item of decisions) {
+    const score = scoreText([item.source_decision_id, item.question, item.domain ?? '', item.manual_coverage ?? '',
+      item.accountable_owner_office, item.supporting_validators ?? ''].join(' '));
+    if (score >= 2) hits.push({ score, kind: 'validation', title: item.source_decision_id + ' — ' + item.question,
+      detail: 'Outstanding decision · ' + item.decision_status.replace(/_/g, ' ') + ' · Owner: ' + item.accountable_owner_office
+        + ' · Evidence required: ' + (item.evidence_required ?? 'not specified'),
+      to: '/governance' });
+  }
+  return hits.sort((a, b) => b.score - a.score).slice(0, 5).map(({ score: _score, ...hit }) => hit);
 }
 
 async function makeAnswer(question: string): Promise<Message> {
+  // Rebuild the local index from the current device copy before every answer so
+  // stale or newly unapproved source records cannot remain in the evidence set.
+  await refreshKnowledgeIndex();
   const [evidence, links] = await Promise.all([
     searchLocalKnowledge(question, 5),
     findLocalReferences(question),
   ]);
   const guidance = matchGuidance(question);
+  const bestEvidence = evidence[0];
+  const validationLink = links.find((item) => item.kind === 'validation');
+  const nextAction = guidance?.route
+    ? { label: guidance.routeLabel ?? 'Open the relevant workspace', route: guidance.route }
+    : validationLink
+      ? { label: 'Open Validation', route: validationLink.to }
+      : bestEvidence?.doc.route
+        ? { label: 'Open the approved source', route: bestEvidence.doc.route }
+        : links[0]
+          ? { label: 'Open the related MODE record', route: links[0].to }
+          : { label: 'Open the Manual Library', route: '/library' };
 
-  // Answer first. Retrieved passages support the answer; they do not replace it.
-  if (guidance) return {
-    id: 'a-' + Date.now(),
-    role: 'assistant',
-    text: guidance.answer,
-    evidence,
-    links: evidence.length ? undefined : links,
-    source: evidence.length
-      ? 'References: approved Manual sections stored on this device.'
-      : links.length
-        ? 'Related MODE records are listed below. Their titles are navigation aids, not proof of the answer.'
-        : 'Based on MODE workspace guidance. Check the linked procedure and current City issuance before acting.',
-  };
+  if (guidance) {
+    const limitation = evidence.length ? '' :
+      '\n\nLimit: I did not find a matching approved source passage on this device. Treat this as MODE workspace guidance, not a formal City policy or legal interpretation. Check the controlling Manual, current City issuance or responsible office before taking an authority action.';
+    return {
+      id: 'a-' + Date.now(), role: 'assistant', text: guidance.answer + limitation,
+      evidence, links: evidence.length ? undefined : links,
+      source: evidence.length
+        ? 'Evidence: approved source records indexed on this device. See the references below.'
+        : 'Basis: built-in MODE workspace guidance. No supporting approved passage was retrieved.',
+      nextAction,
+    };
+  }
 
-  // Never turn matching fragments into an answer when the question is unclear.
-  if (evidence.length) return {
-    id: 'a-' + Date.now(),
-    role: 'assistant',
-    text: 'I found related passages in the approved Manual, but they do not clearly answer your question. I have listed the relevant sections below so you can check the wording. I do not want to guess or present a search match as a rule.',
-    evidence,
-    source: 'References: approved Manual sections stored on this device.',
-  };
+  if (bestEvidence) {
+    const sourceLabel = bestEvidence.doc.source === 'manual' ? 'approved Manual section'
+      : bestEvidence.doc.source === 'protocol' ? 'approved protocol'
+        : bestEvidence.doc.source === 'workflow' ? 'approved workflow' : 'approved form';
+    const sourceSummary = bestEvidence.summary || bestEvidence.excerpt;
+    return {
+      id: 'a-' + Date.now(), role: 'assistant',
+      text: 'I found an approved ' + sourceLabel + ': ' + bestEvidence.doc.title + '.\n\nWhat the source says: ' + sourceSummary
+        + '\n\nLimit: this is a source-based summary, not a new City rule. The retrieved passage may not settle every part of your question; check the full source and its controlling authority before acting.',
+      evidence, links: links.filter((item) => item.kind === 'validation'), source: 'Evidence: ' + sourceLabel + ' indexed from the approved local MODE copy.',
+      nextAction,
+    };
+  }
 
   if (links.length) return {
     id: 'a-' + Date.now(), role: 'assistant',
-    text: 'I could not find a passage that answers this question. These related records may help you find the right procedure, but their titles do not confirm what the procedure requires. Open the source or check with the responsible office.',
-    links, source: 'Related records from the local MODE catalogue.', noMatch: true,
+    text: links.some((item) => item.kind === 'validation')
+      ? 'I could not find an approved Manual or procedure passage that settles this question. I found related validation-tracker records instead. They show what is still under review, who leads the item and what evidence or decision is expected; they are not approved policy. Open Validation to check the current record and follow up with the named lead office.'
+      : 'I could not find an approved passage that answers this question. I found related catalogue records, but their titles do not establish what the documents require. Open the record and check its approval status, controlling SOP and full content; if authority or interpretation is unclear, refer it to the responsible office.',
+    links, source: 'Limit: catalogue metadata is a locator, not evidence of a rule.', noMatch: true, nextAction,
   };
 
   return {
     id: 'a-' + Date.now(), role: 'assistant',
-    text: 'I could not find a reliable answer in the approved Manual or local MODE catalogue. I do not want to guess about a City procedure. Please check with the responsible City office or search the Manual Library.',
-    source: 'No supporting source was available on this device.', noMatch: true,
+    text: 'I cannot give a reliable answer from the approved sources currently stored on this device. I do not want to guess about a City procedure. Check the Manual Library or refer the question to the responsible office. If the answer depends on a current issuance, confirm the latest controlled copy first.',
+    source: 'Limit: no supporting approved source was available in the local index.', noMatch: true, nextAction,
   };
 }
 
@@ -296,8 +350,8 @@ function LocalSourcesPanel() {
   useEffect(() => { void refreshStats().catch(() => setError('Could not read this browser’s local index.')); }, []);
   const refresh = async () => {
     setBusy(true); setError('');
-    try { await refreshManualIndex(); await refreshStats(); }
-    catch { setError('Manual index refresh failed. Check that the local Manual database has finished loading.'); }
+    try { await refreshKnowledgeIndex(); await refreshStats(); }
+    catch { setError('Source index refresh failed. Check that the local Manual database has finished loading.'); }
     finally { setBusy(false); }
   };
   const importFiles = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -310,7 +364,7 @@ function LocalSourcesPanel() {
   };
   const approveImport = async (id: string) => {
     setBusy(true); setError('');
-    try { await markImportedDocumentApproved(id); await refreshStats(); }
+    try { await markImportedDocumentLocallyReviewed(id); await refreshStats(); }
     catch { setError('Could not update this document’s local approval status.'); }
     finally { setBusy(false); }
   };
@@ -324,13 +378,13 @@ function LocalSourcesPanel() {
     <div className="rounded-sheet border border-line bg-paper p-4">
       <div className="flex items-center justify-between"><h3 className="font-display font-bold">Browser knowledge index</h3><ShieldCheck className="h-5 w-5 text-action" /></div>
       <p className="mt-2 text-sm text-muted">Searchable approved documents: <strong>{stats.count}</strong><br />Indexed characters: <strong>{stats.characters.toLocaleString()}</strong></p>
-      <button type="button" onClick={refresh} disabled={busy} className="mt-3 min-h-10 rounded-control bg-action px-3 text-sm font-semibold text-on-action disabled:opacity-40">Refresh approved Manual index</button>
+      <button type="button" onClick={refresh} disabled={busy} className="mt-3 min-h-10 rounded-control bg-action px-3 text-sm font-semibold text-on-action disabled:opacity-40">Refresh approved source index</button>
       <label className="mt-4 block text-sm font-semibold">Import a local document
         <input className="mt-2 block w-full text-sm" type="file" multiple accept=".pdf,.txt,.md,.csv,.html,.htm,text/plain,text/html,application/pdf" onChange={importFiles} />
       </label>
-      <p className="mt-2 text-xs leading-5 text-muted">New imports are excluded from search until you confirm that each file is an approved, current document you are authorised to use. This confirmation is a local user attestation, not an official approval workflow.</p>
+      <p className="mt-2 text-xs leading-5 text-muted">Imported files are never treated as approved answer evidence. A local check can help you keep track of a copy, but only the controlled approval record establishes its authority.</p>
       {error && <p role="alert" className="mt-3 rounded-control bg-red-50 p-2 text-sm text-red-800">{error}</p>}
-      {imports.length > 0 && <div className="mt-4 space-y-2"><h4 className="text-sm font-bold">Imported files</h4>{imports.map((doc) => <div key={doc.id} className="rounded-control border border-line bg-surface p-3"><p className="break-words text-sm font-semibold">{doc.title}</p><p className="mt-1 text-xs text-muted">{doc.status === 'approved' ? 'Approved locally for search' : 'Not searchable · approval confirmation required'}</p>{doc.status !== 'approved' && <button type="button" disabled={busy} onClick={() => approveImport(doc.id)} className="mt-2 min-h-9 rounded-control border border-line px-3 text-xs font-semibold hover:bg-sky-soft disabled:opacity-40">I confirm this is an approved, current copy</button>}</div>)}</div>}
+      {imports.length > 0 && <div className="mt-4 space-y-2"><h4 className="text-sm font-bold">Imported files</h4>{imports.map((doc) => <div key={doc.id} className="rounded-control border border-line bg-surface p-3"><p className="break-words text-sm font-semibold">{doc.title}</p><p className="mt-1 text-xs text-muted">{doc.status === 'locally-reviewed-unverified' ? 'Locally checked · not approved evidence' : 'Unverified import · not used as answer evidence'}</p>{doc.status !== 'locally-reviewed-unverified' && <button type="button" disabled={busy} onClick={() => approveImport(doc.id)} className="mt-2 min-h-9 rounded-control border border-line px-3 text-xs font-semibold hover:bg-sky-soft disabled:opacity-40">I have checked this copy against the controlled source</button>}</div>)}</div>}
       <button type="button" onClick={clearImports} disabled={busy || imports.length === 0} className="mt-4 inline-flex min-h-9 items-center gap-2 text-sm text-bad disabled:opacity-40"><Trash2 className="h-4 w-4" />Remove all imported files from index</button>
     </div>
     <p className="mt-4 text-xs leading-5 text-muted">Imported files and extracted text remain in this browser’s IndexedDB and are not uploaded or synchronised. PDF text extraction is local. Scanned/image-only PDFs need a searchable copy; no OCR is used.</p>
@@ -486,7 +540,7 @@ export function ModeIntelligence() {
                   <div key={message.id} className={message.role === 'user' ? 'ml-8 rounded-sheet bg-action p-3 text-on-action' : 'mr-3 rounded-sheet border border-line bg-paper p-3'}>
                     <p className="whitespace-pre-wrap text-sm leading-6">{message.text}</p>
                     {message.noMatch && <p className="mt-2 inline-flex rounded-full bg-amber-100 px-2 py-1 text-xs font-bold text-amber-900">Source not found</p>}
-                    {message.evidence && message.evidence.length > 0 && <div className="mt-4 border-t border-line/70 pt-3"><p className="text-sm font-semibold">References from the Manual</p><p className="mt-1 text-xs text-muted">These sections support the answer above. Open a source to read it in full.</p>{message.evidence.map((hit) => <div key={hit.doc.id} className="mt-2 rounded-control border border-line bg-surface p-3"><p className="text-sm font-bold">{hit.doc.title}</p><p className="text-xs text-muted">{hit.doc.locator} · {hit.doc.status}</p>{hit.section && <p className="mt-1 text-xs font-semibold text-muted">Section: {hit.section}</p>}<p className="mt-2 text-xs font-semibold text-muted">Relevant passage</p><p className="mt-1 whitespace-pre-wrap text-sm leading-6">{hit.summary || hit.excerpt}</p><details className="mt-2"><summary className="cursor-pointer text-xs font-semibold text-action">Read more from this section</summary><p className="mt-2 whitespace-pre-wrap text-sm leading-6">{hit.excerpt}</p></details>{hit.doc.route && <Link to={hit.doc.route} onClick={() => setOpen(false)} className="mt-2 inline-flex text-sm font-semibold text-action underline">Open Manual section <ArrowRight className="ml-1 h-4 w-4" /></Link>}</div>)}</div>}
+                    {message.evidence && message.evidence.length > 0 && <div className="mt-4 border-t border-line/70 pt-3"><p className="text-sm font-semibold">Approved source references</p><p className="mt-1 text-xs text-muted">The source status and locator are shown below. Open the record to check the full controlled text.</p>{message.evidence.map((hit) => <div key={hit.doc.id} className="mt-2 rounded-control border border-line bg-surface p-3"><p className="text-sm font-bold">{hit.doc.title}</p><p className="text-xs text-muted">{hit.doc.locator} · {hit.doc.status}</p>{hit.section && <p className="mt-1 text-xs font-semibold text-muted">Section: {hit.section}</p>}<p className="mt-2 text-xs font-semibold text-muted">Relevant passage</p><p className="mt-1 whitespace-pre-wrap text-sm leading-6">{hit.summary || hit.excerpt}</p><details className="mt-2"><summary className="cursor-pointer text-xs font-semibold text-action">Read more from this section</summary><p className="mt-2 whitespace-pre-wrap text-sm leading-6">{hit.excerpt}</p></details>{hit.doc.route && <Link to={hit.doc.route} onClick={() => setOpen(false)} className="mt-2 inline-flex text-sm font-semibold text-action underline">Open source record <ArrowRight className="ml-1 h-4 w-4" /></Link>}</div>)}</div>}
                     {message.links && message.links.length > 0 && (
                       <ul className="mt-3 space-y-2 border-t border-line/70 pt-2">
                         {message.links.map((item) => (
@@ -499,6 +553,7 @@ export function ModeIntelligence() {
                         ))}
                       </ul>
                     )}
+                    {message.nextAction && message.role === 'assistant' && <div className="mt-3 border-t border-line/70 pt-3"><p className="text-xs font-semibold text-muted">Next step</p><Link to={message.nextAction.route} onClick={() => setOpen(false)} className="mt-1 inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-action underline">{message.nextAction.label}<ArrowRight className="h-4 w-4" aria-hidden /></Link></div>}
                     {message.source && <p className="mt-2 text-[0.68rem] leading-4 text-muted">{message.source}</p>}
                   </div>
                 ))}
