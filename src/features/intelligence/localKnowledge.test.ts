@@ -30,10 +30,10 @@ describe('browser-local MODE retrieval', () => {
   });
 
   it('returns the nearest Markdown section heading for a citation', () => {
-    const markdown = '# Chapter 4\
-\
-## EOC Activation\
-The EOC activation process is described here.';
+    const markdown = `# Chapter 4
+
+## EOC Activation
+The EOC activation process is described here.`;
     expect(findSectionHeading(markdown, ['activation'])).toBe('EOC Activation');
   });
 
