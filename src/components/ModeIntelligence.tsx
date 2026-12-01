@@ -53,7 +53,7 @@ const GUIDANCE: Guidance[] = [
     id: 'eoc',
     title: 'EOC operations and authority',
     terms: ['eoc', 'alert level', 'white blue red', 'activate eoc', 'change level', 'eoc activation'],
-    answer: 'The EOC workspace supports operational coordination and records. White, Blue and Red are MODE’s operational level names; their triggers and authority must come from the approved City EOC Executive Order and contingency plans. Changing the EOC level is an authority action and requires a live connection. EOC activation does not itself declare a State of Calamity or State of Imminent Disaster.',
+    answer: 'No. You cannot change the EOC level while offline. MODE saves some entries on your device for later synchronisation, but an EOC level change is an authority action and must be made while connected. Only the EOC Manager or CDRRMO Head can make the change. Once connected, the authorised officer should record the reason and relevant authority in the EOC level-change process.',
     route: '/eoc',
     routeLabel: 'Open EOC',
   },
@@ -77,7 +77,7 @@ const GUIDANCE: Guidance[] = [
     id: 'sop-vs-template',
     title: 'SOP, protocol, workflow and form',
     terms: ['sop', 'protocol', 'workflow', 'form', 'difference between sop and protocol', 'what is a workflow'],
-    answer: 'Use the terms precisely: an SOP is the controlled Manual text that states who does what, when and under what authority. A protocol is a point-of-action checklist used during an event or duty shift. A workflow is a multi-office management cycle over days or months. A form is the record that closes a step and becomes evidence. Templates are linked to a controlling SOP, a process owner, policy references and indicator references.',
+    answer: 'An SOP sets out the approved procedure: who is responsible, what must be done, when to do it and what authority applies. A protocol turns an SOP into practical steps for use during an incident or duty shift. A workflow is different: it coordinates a management process across offices, often over several days or weeks. In MODE, protocols and workflows are linked to their controlling SOP, process owner and relevant records. Check the item’s status before using it; a draft is not an approved City procedure.',
     route: '/drrm',
     routeLabel: 'Open DRRM',
   },
@@ -212,19 +212,19 @@ async function makeAnswer(question: string): Promise<Message> {
   const evidence = await searchLocalKnowledge(question, 5);
   if (evidence.length) return {
     id: 'a-' + Date.now(), role: 'assistant',
-    text: 'The key sentences below are selected verbatim from documents indexed on this browser. This extractive summary does not paraphrase or add policy. Check the cited document, approval status and effective date before applying the text.',
-    evidence, source: 'Deterministic browser-local document search · IndexedDB · No external AI service.',
+    text: 'Here is the most relevant wording I found in the approved Manual. I have kept the source text intact. Please check the section and version before using it.',
+    evidence, source: 'Source: approved Manual stored on this device.',
   };
   const links = await findLocalReferences(question);
   if (links.length) return {
     id: 'a-' + Date.now(), role: 'assistant',
-    text: 'NO MATCH FOUND for document evidence. These catalogue entries may help locate a source, but their titles are not evidence of what the documents say.',
+    text: 'I could not find a supporting passage in the approved Manual stored on this device. The links below may help you open related material, but their titles alone do not confirm the answer. Please check the source document or ask the responsible office.',
     links, source: 'No supporting passage found in the local index.', noMatch: true,
   };
   return {
     id: 'a-' + Date.now(), role: 'assistant',
-    text: 'NO MATCH FOUND. The local document index contains no passage supporting an answer. Do not infer a policy or procedure. Refer the question to the responsible City Office, division or unit for confirmation.',
-    source: 'No supporting text found in the browser-local index. No external source was consulted.', noMatch: true,
+    text: 'I could not find a reliable answer in the approved Manual index on this device. I do not want to guess about a City procedure. Please check with the responsible City office or open the Manual Library for confirmation.',
+    source: 'No supporting passage was available on this device.', noMatch: true,
   };
 }
 
@@ -325,7 +325,7 @@ export function ModeIntelligence() {
   const [busy, setBusy] = useState(false);
   const [messages, setMessages] = useState<Message[]>([{
     id: 'welcome', role: 'assistant',
-    text: 'Hello. Ask a question in everyday language, or search the Manual, workflow, protocol and form catalogue stored on this device. Answers are local guidance—not an operational decision or an official warning.',
+    text: 'Hi. Ask your question in your own words. I can help you find guidance in the approved Manual and explain how MODE works. I will show the source when I have one. I cannot approve actions, change operational levels or issue official warnings.',
     source: 'No paid AI or external language model is used.',
   }]);
   const inputRef = useRef<HTMLInputElement>(null);
