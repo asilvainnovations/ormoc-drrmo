@@ -10,6 +10,7 @@ import { canUseVault } from '@/features/vault/access';
 import { useAuth } from '@/lib/auth';
 import { templateIsWorkflow } from '@/features/protocols/labels';
 import { tip } from '@/components/Tooltip';
+import { refreshManualIndex, searchLocalKnowledge, importLocalDocuments, getKnowledgeStats, clearImportedDocuments, type LocalKnowledgeHit } from '@/features/intelligence/localKnowledge';
 
 type Guidance = {
   id: string;
@@ -21,7 +22,7 @@ type Guidance = {
 };
 
 type SearchHit = { title: string; detail: string; to: string; kind: 'manual' | 'workflow' | 'protocol' | 'form' };
-type Message = { id: string; role: 'user' | 'assistant'; text: string; links?: SearchHit[]; source?: string };
+type Message = { id: string; role: 'user' | 'assistant'; text: string; links?: SearchHit[]; source?: string; evidence?: LocalKnowledgeHit[]; noMatch?: boolean };
 
 const GUIDANCE: Guidance[] = [
   {
@@ -190,20 +191,20 @@ async function findLocalReferences(question: string): Promise<SearchHit[]> {
 async function makeAnswer(question: string): Promise<Message> {
   const evidence = await searchLocalKnowledge(question, 5);
   if (evidence.length) return {
-    id:'a-'+Date.now(), role:'assistant',
-    text:'Retrieved passages are shown below from documents indexed on this browser. Check the cited document, approval status and effective date before applying the text.',
-    evidence, source:'Deterministic browser-local document search · IndexedDB · No external AI service.',
+    id: 'a-' + Date.now(), role: 'assistant',
+    text: 'Retrieved passages are shown below from documents indexed on this browser. Check the cited document, approval status and effective date before applying the text.',
+    evidence, source: 'Deterministic browser-local document search · IndexedDB · No external AI service.',
   };
-  const catalogue = await findLocalReferences(question);
-  if (catalogue.length) return {
-    id:'a-'+Date.now(), role:'assistant',
-    text:'NO MATCH FOUND for document evidence. These catalogue entries may help locate a source, but their titles are not evidence of what the documents say.',
-    links:catalogue, source:'No supporting passage found in the local index.', noMatch:true,
+  const links = await findLocalReferences(question);
+  if (links.length) return {
+    id: 'a-' + Date.now(), role: 'assistant',
+    text: 'NO MATCH FOUND for document evidence. These catalogue entries may help locate a source, but their titles are not evidence of what the documents say.',
+    links, source: 'No supporting passage found in the local index.', noMatch: true,
   };
   return {
-    id:'a-'+Date.now(), role:'assistant',
-    text:'NO MATCH FOUND. The local document index contains no passage supporting an answer. Do not infer a policy or procedure. Refer the question to the responsible City Office, division or unit for confirmation.',
-    source:'No supporting text found in the browser-local index. No external source was consulted.', noMatch:true,
+    id: 'a-' + Date.now(), role: 'assistant',
+    text: 'NO MATCH FOUND. The local document index contains no passage supporting an answer. Do not infer a policy or procedure. Refer the question to the responsible City Office, division or unit for confirmation.',
+    source: 'No supporting text found in the browser-local index. No external source was consulted.', noMatch: true,
   };
 }
 
@@ -238,12 +239,44 @@ const QUICK_QUESTIONS = [
   'Where can I find a form or Manual section?',
 ];
 
+
+function LocalSourcesPanel() {
+  const [stats, setStats] = useState({ count: 0, characters: 0 });
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { void getKnowledgeStats().then(setStats).catch(() => undefined); }, []);
+  const refresh = async () => {
+    setBusy(true);
+    try { await refreshManualIndex(); setStats(await getKnowledgeStats()); }
+    finally { setBusy(false); }
+  };
+  const importFiles = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files ?? []);
+    if (!files.length) return;
+    setBusy(true);
+    try { await importLocalDocuments(files); setStats(await getKnowledgeStats()); }
+    finally { setBusy(false); event.target.value = ''; }
+  };
+  const clearImports = async () => { await clearImportedDocuments(); setStats(await getKnowledgeStats()); };
+  return <div className="min-h-0 flex-1 overflow-y-auto p-4">
+    <div className="rounded-sheet border border-line bg-paper p-4">
+      <div className="flex items-center justify-between"><h3 className="font-display font-bold">Browser knowledge index</h3><ShieldCheck className="h-5 w-5 text-action" /></div>
+      <p className="mt-2 text-sm text-muted">Indexed documents: <strong>{stats.count}</strong><br />Indexed characters: <strong>{stats.characters.toLocaleString()}</strong></p>
+      <button type="button" onClick={refresh} disabled={busy} className="mt-3 min-h-10 rounded-control bg-action px-3 text-sm font-semibold text-on-action disabled:opacity-40">Refresh Manual index</button>
+      <label className="mt-4 block text-sm font-semibold">Import local documents
+        <input className="mt-2 block w-full text-sm" type="file" multiple accept=".pdf,.txt,.md,.csv,.html,.htm,text/plain,text/html,application/pdf" onChange={importFiles} />
+      </label>
+      <button type="button" onClick={clearImports} className="mt-3 inline-flex min-h-9 items-center gap-2 text-sm text-bad"><Trash2 className="h-4 w-4" />Remove imported files from index</button>
+    </div>
+    <p className="mt-4 text-xs leading-5 text-muted">Imported files and extracted text remain in this browser's IndexedDB. They are not uploaded or synchronised. PDF text extraction is local. Scanned/image-only PDFs need a searchable copy; no OCR is used.</p>
+  </div>;
+}
+
 export function ModeIntelligence() {
   const navigate = useNavigate();
   const { has } = useAuth();
   const steps = useMemo(() => TOUR_STEPS.filter((step) => step.title !== 'Vault' || canUseVault(has)), [has]);
   const [open, setOpen] = useState(false);
-  const [view, setView] = useState<'ask' | 'tour'>('ask');
+  const [view, setView] = useState<'ask' | 'tour' | 'sources'>('ask');
   const [tourIndex, setTourIndex] = useState(0);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
@@ -334,6 +367,7 @@ export function ModeIntelligence() {
           </header>
 
           <div className="flex gap-1 border-b border-line px-3 py-2">
+            <button type="button" onClick={() => setView('sources')} className="min-h-10 flex-1 rounded-control px-3 text-sm font-semibold text-muted hover:bg-sky-soft/60"><Database className="mr-1 inline h-4 w-4" />Sources</button>
             <button type="button" onClick={() => setView('ask')} aria-pressed={view === 'ask'}
               className={'min-h-10 flex-1 rounded-control px-3 text-sm font-semibold ' + (view === 'ask' ? 'bg-action text-on-action' : 'text-muted hover:bg-sky-soft/60')}>
               <MessageCircle className="mr-1.5 inline h-4 w-4" aria-hidden />Ask MODE
@@ -344,7 +378,7 @@ export function ModeIntelligence() {
             </button>
           </div>
 
-          {view === 'tour' ? (
+          {view === 'sources' ? <LocalSourcesPanel /> : view === 'tour' ? (
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
               <div className="flex items-center justify-between gap-2">
                 <p className="font-data text-xs font-bold uppercase tracking-wider text-action">Step {tourIndex + 1} of {steps.length}</p>
@@ -385,6 +419,8 @@ export function ModeIntelligence() {
                 {messages.map((message) => (
                   <div key={message.id} className={message.role === 'user' ? 'ml-8 rounded-sheet bg-action p-3 text-on-action' : 'mr-3 rounded-sheet border border-line bg-paper p-3'}>
                     <p className="whitespace-pre-wrap text-sm leading-6">{message.text}</p>
+                    {message.noMatch && <p className="mt-2 inline-flex rounded-full bg-amber-100 px-2 py-1 text-xs font-bold text-amber-900">No Match Found</p>}
+                    {message.evidence?.map((hit) => <div key={hit.doc.id} className="mt-3 rounded-control border border-line bg-surface p-3"><p className="text-sm font-bold">{hit.doc.title}</p><p className="text-xs text-muted">{hit.doc.locator} · {hit.doc.status}</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6">{hit.excerpt}</p>{hit.doc.route && <Link to={hit.doc.route} onClick={() => setOpen(false)} className="mt-2 inline-flex text-sm font-semibold text-action underline">Open source document <ArrowRight className="ml-1 h-4 w-4" /></Link>}</div>)}
                     {message.links && message.links.length > 0 && (
                       <ul className="mt-3 space-y-2 border-t border-line/70 pt-2">
                         {message.links.map((item) => (
