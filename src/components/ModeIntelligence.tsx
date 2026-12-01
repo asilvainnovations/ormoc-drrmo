@@ -21,7 +21,7 @@ type Guidance = {
   routeLabel?: string;
 };
 
-type SearchHit = { title: string; detail: string; to: string; kind: 'manual' | 'workflow' | 'protocol' | 'form' };
+type SearchHit = { title: string; detail: string; to: string; kind: 'manual' | 'workflow' | 'protocol' | 'form' | 'validation' };
 type Message = { id: string; role: 'user' | 'assistant'; text: string; links?: SearchHit[]; source?: string; evidence?: LocalKnowledgeHit[]; noMatch?: boolean; nextAction?: { label: string; route: string } };
 
 const GUIDANCE: Guidance[] = [
@@ -205,7 +205,25 @@ async function findLocalReferences(question: string): Promise<SearchHit[]> {
   for (const d of documents) { const score = scoreText([d.code,d.title,d.manual,...(d.aliases ?? [])].join(' ')); if (score >= 2) hits.push({score,kind:'manual',title:d.code+' — '+d.title,detail:'Manual catalogue · '+d.manual+' · '+d.status,to:'/library/doc/'+d.id}); }
   for (const t of templates.filter(x => x.status !== 'retired')) { const score=scoreText([t.code,t.title,t.sop_ref??'',t.process_owner??'',t.purpose??'',t.trigger_text??''].join(' ')); if(score>=2){const wf=templateIsWorkflow(t);hits.push({score,kind:wf?'workflow':'protocol',title:t.code+' — '+t.title,detail:(wf?'Workflow':'Protocol')+' · '+(t.sop_ref??'Controlling SOP not listed'),to:(wf?'/drrm':'/drrm/protocols')+'?open='+encodeURIComponent(t.code)});} }
   for (const f of forms.filter(x => x.status !== 'retired')) {const score=scoreText([f.code,f.title,f.purpose??''].join(' '));if(score>=2)hits.push({score,kind:'form',title:f.code+' — '+f.title,detail:'DRRM form catalogue · '+f.status,to:'/drrm/forms?open='+encodeURIComponent(f.code)});}
-  return hits.sort((a,b)=>b.score-a.score).slice(0,5).map(({score:_s,...h})=>h);
+
+  for (const item of reviewItems) {
+    const score = scoreText([item.source_tracker_id, item.title, item.description ?? '', item.chapter_ref ?? '',
+      item.section_ref ?? '', item.task ?? '', item.required_action ?? '', item.lead_office ?? ''].join(' '));
+    if (score >= 2) hits.push({ score, kind: 'validation', title: item.source_tracker_id + ' — ' + item.title,
+      detail: 'Validation register · ' + item.validation_status.replace(/_/g, ' ') + ' · ' + item.review_status.replace(/_/g, ' ')
+        + ' · Lead: ' + (item.lead_office ?? 'not assigned')
+        + (item.printed_pages ? ' · Locator: ' + item.printed_pages : ' · Manual page/paragraph locator pending'),
+      to: '/governance' });
+  }
+  for (const item of decisions) {
+    const score = scoreText([item.source_decision_id, item.question, item.domain ?? '', item.manual_coverage ?? '',
+      item.accountable_owner_office, item.supporting_validators ?? ''].join(' '));
+    if (score >= 2) hits.push({ score, kind: 'validation', title: item.source_decision_id + ' — ' + item.question,
+      detail: 'Outstanding decision · ' + item.decision_status.replace(/_/g, ' ') + ' · Owner: ' + item.accountable_owner_office
+        + ' · Evidence required: ' + (item.evidence_required ?? 'not specified'),
+      to: '/governance' });
+  }
+\n  return hits.sort((a,b)=>b.score-a.score).slice(0,5).map(({score:_s,...h})=>h);
 }
 
 async function makeAnswer(question: string): Promise<Message> {
@@ -255,7 +273,7 @@ async function makeAnswer(question: string): Promise<Message> {
 
   if (links.length) return {
     id: 'a-' + Date.now(), role: 'assistant',
-    text: 'I could not find an approved passage that answers this question. I found related catalogue records, but their titles do not establish what the documents require. Open the record and check its approval status, controlling SOP and full content; if authority or interpretation is unclear, refer it to the responsible office.',
+    text: links.some((item) => item.kind === 'validation')\n      ? 'I could not find an approved Manual or procedure passage that settles this question. I found related validation-tracker records instead. They show what is still under review, who leads the item and what evidence or decision is expected; they are not approved policy. Open Validation to check the current record and follow up with the named lead office.'\n      : 'I could not find an approved passage that answers this question. I found related catalogue records, but their titles do not establish what the documents require. Open the record and check its approval status, controlling SOP and full content; if authority or interpretation is unclear, refer it to the responsible office.',
     links, source: 'Limit: catalogue metadata is a locator, not evidence of a rule.', noMatch: true, nextAction,
   };
 
