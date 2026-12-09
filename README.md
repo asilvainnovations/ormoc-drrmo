@@ -128,6 +128,13 @@ CSP `connect-src` must include only:
 
 If the project ref changes, update **both** the env vars and `vercel.json` CSP in the same change.
 
+**Static public pages** (`public/*.html`: Overview, User Guide, Systems Diagnosis, Validation, 404) share one header and
+footer with the React public site. The shell is in `scripts/public-shell/` and `public/site/` (fonts in `public/fonts/`).
+To change the menu, edit `scripts/public-shell/header.html`, run `python3 scripts/sync_public_shell.py`, and match the
+React header in `src/features/public/PublicPages.tsx`. Under the CSP these pages may not use inline scripts, inline
+event handlers or files from other sites; `src/lib/staticPagesCsp.test.ts` checks every `.html` in `public/`. Pages
+retired on 9 Dec 2026 are in `legacy/public-pages/` and redirect to their app screens.
+
 ### 4.3 Local development
 
 ```bash

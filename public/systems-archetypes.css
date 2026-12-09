@@ -5,7 +5,7 @@
   --ax-tint: #E3EEF7; --ax-orange: #D66812; --ax-orange-ink: #A34B07; --ax-orange-tint: #FDECE0;
   --ax-blue: #2F86C8; --ax-blue-ink: #1C6299; --ax-blue-tint: #E5F1FA; --ax-green: #1A7A4C; --ax-green-tint: #E4F4EC;
   --ax-red: #B42318; --ax-violet: #6B4FA3;
-  color: var(--ax-ink); font: 400 15px/1.55 "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  color: var(--ax-ink); font: 400 15px/1.55 "Poppins", "Segoe UI", system-ui, sans-serif;
 }
 .ax-root *, .ax-root *::before, .ax-root *::after { box-sizing: border-box; }
 .ax-root h3, .ax-root h4 { margin: 0; font-weight: 700; color: var(--ax-ink); }
@@ -57,7 +57,7 @@
 
 .ax-svg { width: 100%; height: auto; display: block; background: var(--ax-wash); border-radius: 12px; border: 1px solid var(--ax-line); }
 .ax-node rect { fill: var(--ax-paper); stroke: var(--ax-ink); stroke-width: 1.5; transition: fill .15s, stroke .15s; }
-.ax-node text { font: 600 13.5px "Plus Jakarta Sans", system-ui, sans-serif; fill: var(--ax-ink); pointer-events: none; }
+.ax-node text { font: 600 13.5px "Poppins", system-ui, sans-serif; fill: var(--ax-ink); pointer-events: none; }
 .ax-node { cursor: pointer; }
 .ax-node:hover rect, .ax-node:focus rect { stroke: var(--ax-blue); stroke-width: 2.5; }
 .ax-node.is-selected rect { fill: var(--ax-blue-tint); stroke: var(--ax-blue-ink); stroke-width: 2.5; }
@@ -90,7 +90,7 @@
 .ax-gridline { stroke: var(--ax-line); stroke-width: 1; }
 .ax-series { fill: none; stroke-width: 2.75; stroke-linejoin: round; stroke-linecap: round; }
 .ax-cursor { stroke: var(--ax-ink); stroke-width: 1.5; stroke-dasharray: 4 3; }
-.ax-phase { font: 600 11px "Plus Jakarta Sans", system-ui, sans-serif; fill: var(--ax-muted); }
+.ax-phase { font: 600 11px "Poppins", system-ui, sans-serif; fill: var(--ax-muted); }
 
 .ax-list { margin: .25rem 0 0; padding-left: 1.15rem; }
 .ax-list li { margin: .2rem 0; }

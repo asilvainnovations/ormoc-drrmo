@@ -3,6 +3,63 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/ics-simulator.html",
+      "destination": "/tools/ics",
+      "permanent": false
+    },
+    {
+      "source": "/gk-simulation.html",
+      "destination": "/tools/gk",
+      "permanent": false
+    },
+    {
+      "source": "/gawad-kalasag.html",
+      "destination": "/tools/gk",
+      "permanent": false
+    },
+    {
+      "source": "/gawad-kalasag.json",
+      "destination": "/tools/gk",
+      "permanent": false
+    },
+    {
+      "source": "/gk.js",
+      "destination": "/tools/gk",
+      "permanent": false
+    },
+    {
+      "source": "/pscp.html",
+      "destination": "/tools/pscp",
+      "permanent": false
+    },
+    {
+      "source": "/pscp-digital-template.html",
+      "destination": "/tools/pscp",
+      "permanent": false
+    },
+    {
+      "source": "/MODE-ECHO-Simulator.html",
+      "destination": "/tools/echo",
+      "permanent": false
+    },
+    {
+      "source": "/MODE-ECHO-exercise.json",
+      "destination": "/tools/echo",
+      "permanent": false
+    },
+    {
+      "source": "/MODE_Flood_Intelligence.html",
+      "destination": "/tools/flood-intelligence",
+      "permanent": false
+    },
+    {
+      "source": "/systems-archetypes.html",
+      "destination": "/systems-diagnosis-archetypes.html",
+      "permanent": false
+    }
+  ],
   "ignoreCommand": "git diff --quiet HEAD^ HEAD -- src public index.html package.json package-lock.json vite.config.ts tsconfig.json tsconfig.app.json tsconfig.node.json tailwind.config.ts postcss.config.js vercel.json",
   "rewrites": [
     {

@@ -122,21 +122,27 @@ function Frame({ title, description, path, children }: { title: string; descript
               {...tip('City Government of Ormoc website, opens in a new tab')} className={sealLinkCls}><Seal kind="city" size={36} /></a>
             <Link to="/" aria-label="Ormoc City CDRRMO, MODE home" {...tip('Ormoc City CDRRMO: MODE home')} className={sealLinkCls}><Seal kind="cdrrmo" size={36} /></Link>
             <Link to="/" {...tip('MODE home')} className="inline-flex min-h-tap items-center font-display text-lg font-extrabold text-action">
-              <span>{SITE.name} <span className="hidden text-sm font-medium text-muted sm:inline">Ormoc City DRRMO and EOC</span></span>
+              <span>{SITE.name} <span className="hidden text-sm font-medium text-muted 2xl:inline">Ormoc City DRRMO and EOC</span></span>
             </Link>
           </div>
-          <nav aria-label="Public" className="flex items-center gap-x-4 text-sm font-semibold">
+          <nav aria-label="Public" className="flex items-center gap-x-3 text-sm font-semibold">
+            {/* Same destinations and order as the static pages' header (scripts/public-shell/header.html). */}
             <Link to="/about" className={`${linkCls} hidden md:inline-flex`} {...tip('What MODE is and how it works')}>About</Link>
-            <Link to="/faq" className={`${linkCls} hidden md:inline-flex`} {...tip('Answers to common questions')}>FAQ</Link>
-            <Link to="/support" className={`${linkCls} hidden md:inline-flex`} {...tip('Help, privacy requests and contacts')}>Support</Link>
-            <SystemsDiagnosisLink />
+            <a href="/mode-overview.html" className={`${linkCls} hidden lg:inline-flex`} {...tip('How MODE turns the Manual into daily work')}>Overview</a>
             <UserGuideLink />
+            <SystemsDiagnosisLink />
+            <a href="/validation.html" className={`${linkCls} hidden lg:inline-flex`} {...tip('Validation register, decisions and workshop agenda')}>Validation</a>
+            <Link to="/support" className={`${linkCls} hidden md:inline-flex`} {...tip('Help, privacy requests and contacts')}>Support</Link>
             <ThemeToggle />
             <DropdownMenu>
               <DropdownMenuTrigger {...tip('Open the menu: about, questions, support and policies')} aria-label="Menu"
                 className="inline-flex min-h-tap min-w-tap items-center justify-center rounded-control hover:bg-sky-soft/60 md:hidden"><Menu className="h-5 w-5" aria-hidden /></DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuItem asChild><Link to="/about" {...tip('What MODE is and how it works')} className="min-h-tap">About MODE</Link></DropdownMenuItem>
+                <DropdownMenuItem asChild><a href="/mode-overview.html" {...tip('How MODE turns the Manual into daily work')} className="min-h-tap">Overview</a></DropdownMenuItem>
+                <DropdownMenuItem asChild><a href={USER_GUIDE_URL} {...tip(USER_GUIDE_TIP)} className="min-h-tap">User Guide</a></DropdownMenuItem>
+                <DropdownMenuItem asChild><a href={SYSTEMS_DIAGNOSIS_URL} {...tip(SYSTEMS_DIAGNOSIS_TIP)} className="min-h-tap">Systems Diagnosis</a></DropdownMenuItem>
+                <DropdownMenuItem asChild><a href="/validation.html" {...tip('Validation register, decisions and workshop agenda')} className="min-h-tap">Validation</a></DropdownMenuItem>
                 <DropdownMenuItem asChild><Link to="/faq" {...tip('Answers to common questions')} className="min-h-tap">Questions</Link></DropdownMenuItem>
                 <DropdownMenuItem asChild><Link to="/support" {...tip('Help, privacy requests and contacts')} className="min-h-tap">Support</Link></DropdownMenuItem>
                 <DropdownMenuSeparator />
@@ -164,8 +170,10 @@ function Frame({ title, description, path, children }: { title: string; descript
               <li><Link to="/about" className={linkCls} {...tip('What MODE is and how it works')}>About MODE</Link></li>
               <li><Link to="/faq" className={linkCls} {...tip('Answers to common questions')}>Frequently asked questions</Link></li>
               <li><Link to="/support" className={linkCls} {...tip('Help, privacy requests and contacts')}>Support</Link></li>
+              <li><a href="/mode-overview.html" className={linkCls} {...tip('How MODE turns the Manual into daily work')}>Overview</a></li>
               <li><UserGuideLink compact /></li>
               <li><SystemsDiagnosisLink compact /></li>
+              <li><a href="/validation.html" className={linkCls} {...tip('Validation register, decisions and workshop agenda')}>Validation</a></li>
             </ul>
           </nav>
           <nav aria-label="Policies">
