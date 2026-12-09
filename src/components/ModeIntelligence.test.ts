@@ -21,7 +21,7 @@ describe('MODE Intelligence local guidance', () => {
   it('answers the SOP and protocol question before presenting source references', () => {
     const answer = matchGuidance('What is the difference between an SOP and a protocol?')?.answer ?? '';
     expect(answer.startsWith('In practical EOC work,')).toBe(true);
-    expect(answer).toContain('An SOP (Standard Operating Procedure) describes the agreed steps');
+    expect(answer).toContain('an SOP (Standard Operating Procedure) describes the agreed steps');
     expect(answer).toContain('A protocol sets out the rules, conditions, standards or coordination requirements');
     expect(answer).toContain('the excerpts do not formally define the difference');
     expect(answer).not.toContain('Here is the most relevant wording I found');
