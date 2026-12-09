@@ -1,22 +1,68 @@
 <!doctype html>
 <html lang="en" data-theme="light">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="utf-8">
+<script src="/site/mode-theme.js"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>MODE — The GOLD Structure in Action | City of Ormoc</title>
 <meta name="description" content="Discover how MODE turns the GOLD Manual of Operations architecture into practical institutional workflows for Ormoc City CDRRMO and EOC staff.">
 <meta name="keywords" content="MODE, Ormoc City, CDRRMO, EOC, Manual of Operations, GOLD structure, disaster resilience">
 <meta name="robots" content="index,follow"><link rel="canonical" href="https://www.mode-cddrmo-ormoc.online/mode-overview.html">
 <meta name="theme-color" content="#123b67"><link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="/site/mode-site.css">
 <style>
 :root{color-scheme:light;--bg:#f4f8fc;--surface:#fff;--ink:#17273e;--muted:#53677d;--line:#d5e1ec;--blue:#145d91;--deep:#0d3e6d;--soft:#e5f2fb;--orange:#c86a1d}
 [data-theme=dark]{color-scheme:dark;--bg:#0e1b29;--surface:#15263a;--ink:#eef5fc;--muted:#bdcada;--line:#354b61;--blue:#87c8f4;--deep:#9acdf0;--soft:#203a55;--orange:#f5b373}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}a{color:var(--blue);text-underline-offset:3px}a:focus-visible,button:focus-visible{outline:3px solid var(--orange);outline-offset:3px}.wrap{width:min(1080px,100% - 32px);margin:auto}.top{position:sticky;top:0;z-index:10;background:var(--surface);border-bottom:1px solid var(--line)}.bar{min-height:66px;display:flex;align-items:center;justify-content:space-between;gap:10px}.brand{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink);font-weight:800}.brand img{width:37px;height:37px}.brand small{display:block;font-size:11px;color:var(--muted)}.nav{display:flex;align-items:center;gap:14px}.nav a{font-size:13px;font-weight:700;text-decoration:none}.btn{display:inline-flex;min-height:44px;align-items:center;justify-content:center;border-radius:999px;padding:9px 16px;border:1px solid var(--line);font-weight:800;text-decoration:none;background:var(--surface);color:var(--ink)}.primary{background:var(--deep);color:#fff;border-color:var(--deep)}.hero{background:linear-gradient(140deg,var(--soft),var(--bg));padding:55px 0 45px}.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.14em;font-weight:900;color:var(--blue)}h1{font-size:clamp(2.3rem,7vw,4.4rem);line-height:1.04;letter-spacing:-.045em;max-width:900px;margin:12px 0}.lead{font-size:clamp(1.1rem,3vw,1.3rem);max-width:780px;color:var(--muted)}h2{font-size:clamp(1.5rem,4vw,2.1rem);line-height:1.2;margin:0 0 14px}.section{padding:35px 0}.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;margin:15px 0}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.card{background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:17px}.card h3{margin:0 0 8px}.label{font-size:12px;letter-spacing:.1em;font-weight:900;color:var(--orange)}.diagram{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:16px;background:#eaf4fc}.disclaimer{border-left:5px solid var(--orange);background:var(--soft);padding:14px;border-radius:8px}.cta{background:var(--deep);color:#fff;border-radius:20px;padding:30px}.cta p{color:#e2eef9;max-width:720px}.footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-size:13px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--ms-font-body)}a{color:var(--blue);text-underline-offset:3px}a:focus-visible,button:focus-visible{outline:3px solid var(--orange);outline-offset:3px}.wrap{width:min(1080px,100% - 32px);margin:auto}.top{position:sticky;top:0;z-index:10;background:var(--surface);border-bottom:1px solid var(--line)}.bar{min-height:66px;display:flex;align-items:center;justify-content:space-between;gap:10px}.brand{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink);font-weight:800}.brand img{width:37px;height:37px}.brand small{display:block;font-size:11px;color:var(--muted)}.nav{display:flex;align-items:center;gap:14px}.nav a{font-size:13px;font-weight:700;text-decoration:none}.btn{display:inline-flex;min-height:44px;align-items:center;justify-content:center;border-radius:999px;padding:9px 16px;border:1px solid var(--line);font-weight:800;text-decoration:none;background:var(--surface);color:var(--ink)}.primary{background:var(--deep);color:#fff;border-color:var(--deep)}.hero{background:linear-gradient(140deg,var(--soft),var(--bg));padding:55px 0 45px}.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.14em;font-weight:900;color:var(--blue)}h1{font-size:clamp(2.3rem,7vw,4.4rem);line-height:1.04;letter-spacing:-.045em;max-width:900px;margin:12px 0}.lead{font-size:clamp(1.1rem,3vw,1.3rem);max-width:780px;color:var(--muted)}h2{font-size:clamp(1.5rem,4vw,2.1rem);line-height:1.2;margin:0 0 14px}.section{padding:35px 0}.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;margin:15px 0}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.card{background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:17px}.card h3{margin:0 0 8px}.label{font-size:12px;letter-spacing:.1em;font-weight:900;color:var(--orange)}.diagram{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:16px;background:#eaf4fc}.disclaimer{border-left:5px solid var(--orange);background:var(--soft);padding:14px;border-radius:8px}.cta{background:var(--deep);color:#fff;border-radius:20px;padding:30px}.cta p{color:#e2eef9;max-width:720px}.footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-size:13px}
 @media(max-width:760px){.grid{grid-template-columns:1fr}.bar{min-height:60px}.nav a:not(.always){display:none}.hero{padding-top:35px}.section{padding:24px 0}.panel{padding:16px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
-</style></head>
+h1,h2,h3{font-family:var(--ms-font-display)}
+</style><script src="/site/mode-site.js" defer></script>
+</head>
 <body>
-<header class="top"><div class="wrap bar"><a href="/" class="brand"><img src="/brand/ormoc-city-seal-128.webp" alt="City of Ormoc seal"><span>MODE <small>City of Ormoc · CDRRMO and EOC</small></span></a>
-<nav class="nav" aria-label="Public navigation"><a href="/">Home</a><a href="/about">About</a><a href="/mode-user-guide.html">User Guide</a><a href="/support">Support</a><a class="always" href="/contact">Contact</a><button class="btn" id="theme" type="button">◐ Theme</button></nav></div></header>
+<!-- mode:shell-header -->
+<a class="ms-skip" href="#ms-main">Skip to content</a>
+<header class="ms-header">
+ <div class="ms-bar">
+  <div class="ms-brand">
+   <a class="ms-seal" href="https://ormoc.gov.ph/" target="_blank" rel="noopener noreferrer" title="City Government of Ormoc website, opens in a new tab" aria-label="City Government of Ormoc website (opens in a new tab)"><img src="/brand/ormoc-city-seal-128.webp" width="36" height="36" alt=""></a>
+   <a class="ms-seal" href="/" title="Ormoc City CDRRMO: MODE home" aria-label="Ormoc City CDRRMO, MODE home"><img src="/brand/cdrrmo-seal-128.webp" width="36" height="36" alt=""></a>
+   <a class="ms-name" href="/" title="MODE home">MODE <span>Ormoc City DRRMO and EOC</span></a>
+  </div>
+  <nav class="ms-nav" aria-label="Public">
+   <a href="/about" title="What MODE is and how it works">About</a>
+   <a href="/mode-overview.html" title="How MODE turns the Manual into daily work">Overview</a>
+   <a href="/mode-user-guide.html" title="Staff guide to every part of MODE">User Guide</a>
+   <a href="/systems-diagnosis.html" title="Systems diagnosis of the CDRRMO and EOC">Systems Diagnosis</a>
+   <a href="/validation.html" title="Validation register, decisions and workshop agenda">Validation</a>
+   <a href="/support" title="Help, privacy requests and contacts">Support</a>
+  </nav>
+  <div class="ms-actions">
+   <button type="button" class="ms-theme" data-ms-theme title="Switch theme" aria-label="Switch between light and dark theme" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+   <details class="ms-menu">
+    <summary title="Open the menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary>
+    <nav class="ms-menu-panel" aria-label="Menu">
+     <a class="ms-menu-cta" href="/today">Open workspace</a>
+     <a href="/">Home</a>
+     <a href="/about">About MODE</a>
+     <a href="/mode-overview.html">Overview</a>
+     <a href="/mode-user-guide.html">User Guide</a>
+     <a href="/systems-diagnosis.html">Systems Diagnosis</a>
+     <a href="/validation.html">Validation</a>
+     <a href="/faq">Questions</a>
+     <a href="/support">Support</a>
+     <hr>
+     <a href="/policies/privacy">Privacy Policy</a>
+     <a href="/policies/terms">Terms of Use</a>
+     <a href="/policies/accessibility">Accessibility Statement</a>
+     <a href="/policies/cookies">Cookies and Device Storage</a>
+    </nav>
+   </details>
+   <a class="ms-cta" href="/today" title="Open your MODE workspace (sign in if asked)">Open workspace</a>
+  </div>
+ </div>
+</header>
+<span id="ms-main" class="ms-anchor" tabindex="-1"></span>
+<!-- /mode:shell-header -->
 <section class="hero"><div class="wrap"><div class="eyebrow">A practical architecture for public service</div><h1>From a Manual on the shelf to a way of working that holds together.</h1>
 <p class="lead">Every disaster-management office carries a complex system: authority, people, plans, operations, resources, learning and community trust. MODE brings those pieces into one connected workspace—so staff can find the right guidance, see what needs attention and keep a clearer institutional record.</p>
 <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px"><a class="btn primary" href="/contact">Explore MODE with the City team →</a><a class="btn" href="/mode-user-guide.html">Read the User Guide</a></div></div></section>
@@ -44,6 +90,39 @@
 <section class="section"><div class="disclaimer"><strong>Important boundaries.</strong> MODE is a decision-support, workflow and records platform. It does not issue official hazard warnings or evacuation orders, declare a State of Calamity or State of Imminent Disaster, command field operations, or replace the approved Manual, City policies or competent agency advisories. Draft content remains draft until the authorised validation and approval process is complete.</div></section>
 <section class="section"><div class="cta"><div class="label" style="color:#f7bd7e">A CLEARER NEXT STEP</div><h2>Picture the next duty shift.</h2><p>A staff member opens Today, sees the source behind a priority, finds the relevant Manual section, follows the assigned process and leaves a record that the next colleague can understand. The value is not another screen. It is a stronger connection between guidance, people, decisions and follow-through.</p><p>Explore how MODE can support your office's own operating rhythm, validation needs and institutional priorities.</p><a class="btn" style="background:#fff;color:#123e68;border-color:#fff" href="mailto:mode-support@asilvainnovations.com?subject=MODE%20platform%20briefing">Request a MODE briefing →</a></div></section>
 </div>
-<footer class="footer"><div class="wrap"><strong>MODE · City of Ormoc CDRRMO and EOC</strong><p><a href="/">Home</a> · <a href="/mode-user-guide.html">User Guide</a> · <a href="/support">Support</a> · <a href="/contact">Contact</a> · <a href="/policies/accessibility">Accessibility</a></p></div></footer>
-<script>(()=>{const root=document.documentElement;let value='light';try{value=localStorage.getItem('theme')||'light'}catch{};root.dataset.theme=value==='dark'?'dark':'light';document.getElementById('theme').addEventListener('click',()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('theme',root.dataset.theme)}catch{}})})();</script>
+<!-- mode:shell-footer -->
+<footer class="ms-footer">
+ <div class="ms-foot">
+  <div>
+   <p class="ms-foot-title">Ormoc City DRRMO &amp; EOC Manual of Operations Development Platform</p>
+   <p>City Government of Ormoc, through the City Disaster Risk Reduction and Management Office (CDRRMO). New Ormoc City Hall, Anubing St., Brgy. Cogon, Ormoc City, Leyte.</p>
+   <p>Technical support: <a href="mailto:mode-support@asilvainnovations.com">mode-support@asilvainnovations.com</a></p>
+   <p>CDRRMO and privacy requests: <a href="mailto:cdrrmo.ormoccity@gmail.com">cdrrmo.ormoccity@gmail.com</a></p>
+  </div>
+  <nav aria-label="Explore">
+   <h2>Explore</h2>
+   <ul>
+    <li><a href="/">MODE home</a></li>
+    <li><a href="/about">About MODE</a></li>
+    <li><a href="/faq">Frequently asked questions</a></li>
+    <li><a href="/support">Support</a></li>
+    <li><a href="/mode-overview.html">Overview</a></li>
+    <li><a href="/mode-user-guide.html">User Guide</a></li>
+    <li><a href="/systems-diagnosis.html">Systems Diagnosis</a></li>
+    <li><a href="/validation.html">Validation</a></li>
+   </ul>
+  </nav>
+  <nav aria-label="Policies">
+   <h2>Policies</h2>
+   <ul>
+    <li><a href="/policies/privacy">Privacy Policy</a></li>
+    <li><a href="/policies/terms">Terms of Use</a></li>
+    <li><a href="/policies/accessibility">Accessibility Statement</a></li>
+    <li><a href="/policies/cookies">Cookies and Device Storage</a></li>
+   </ul>
+  </nav>
+ </div>
+ <p class="ms-limit">MODE is a decision-support, workflow and records platform. It does not issue official hazard warnings or evacuation orders, declare a State of Calamity or State of Imminent Disaster, or command field operations. Draft content stays draft until it is validated and approved.</p>
+</footer>
+<!-- /mode:shell-footer -->
 </body></html>

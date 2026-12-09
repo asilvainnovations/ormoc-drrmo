@@ -2,6 +2,7 @@
 <html lang="en-PH">
 <head>
 <meta charset="utf-8"/>
+<script src="/site/mode-theme.js"></script>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <meta content="dashboard" name="artifact-type"/>
 <meta content="briefing" name="design-style"/>
@@ -96,6 +97,7 @@
   </script>
 <link rel="icon" href="/favicon.png" type="image/png"/>
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"/>
+<link rel="stylesheet" href="/site/mode-site.css">
 <style>
     /*
       MODE token bridge.
@@ -1277,27 +1279,54 @@
 @media print{.mode-header,.skip-link,.back-home-row,.site-footer{display:none}}
 </style>
 <link rel="stylesheet" href="/systems-archetypes.css">
-<script src="/systems-diagnosis-theme.js"></script>
+<script src="/site/mode-site.js" defer></script>
 </head>
 <!-- Integrated build: full dashboard base + supplied archetype explorer; IAT v1.7 metrics corrected; no unverified staffing ratio. -->
 <body>
-<a class="skip-link" href="#main">Skip to Content</a>
-<!-- MODE Global Header (same links as the MODE public site) -->
-<header class="mode-header">
-<div class="mode-header-inner">
-<a class="mode-brand" href="/" aria-label="MODE home: Ormoc City DRRMO and EOC">
-<span class="mode-seals" aria-hidden="true"><img alt="" class="mode-logo" height="40" src="/brand/ormoc-city-seal-128.webp" width="40"/><img alt="" class="mode-logo" height="40" src="/brand/cdrrmo-seal-128.webp" width="40"/></span>
-<span class="mode-brand-text"><span class="mode-brand-name">MODE</span><span class="mode-brand-sub">Ormoc City DRRMO &amp; EOC</span></span>
-</a>
-<nav aria-label="MODE site" class="mode-nav">
-<a href="/about">About</a>
-<a href="/faq">FAQ</a>
-<a href="/support">Support</a>
-<a class="nav-guide" href="/mode-user-guide.html">User Guide</a>
-<a class="workspace-link" href="/today">Open Workspace</a>
-</nav>
-</div>
+<!-- mode:shell-header -->
+<a class="ms-skip" href="#ms-main">Skip to content</a>
+<header class="ms-header">
+ <div class="ms-bar">
+  <div class="ms-brand">
+   <a class="ms-seal" href="https://ormoc.gov.ph/" target="_blank" rel="noopener noreferrer" title="City Government of Ormoc website, opens in a new tab" aria-label="City Government of Ormoc website (opens in a new tab)"><img src="/brand/ormoc-city-seal-128.webp" width="36" height="36" alt=""></a>
+   <a class="ms-seal" href="/" title="Ormoc City CDRRMO: MODE home" aria-label="Ormoc City CDRRMO, MODE home"><img src="/brand/cdrrmo-seal-128.webp" width="36" height="36" alt=""></a>
+   <a class="ms-name" href="/" title="MODE home">MODE <span>Ormoc City DRRMO and EOC</span></a>
+  </div>
+  <nav class="ms-nav" aria-label="Public">
+   <a href="/about" title="What MODE is and how it works">About</a>
+   <a href="/mode-overview.html" title="How MODE turns the Manual into daily work">Overview</a>
+   <a href="/mode-user-guide.html" title="Staff guide to every part of MODE">User Guide</a>
+   <a href="/systems-diagnosis.html" title="Systems diagnosis of the CDRRMO and EOC">Systems Diagnosis</a>
+   <a href="/validation.html" title="Validation register, decisions and workshop agenda">Validation</a>
+   <a href="/support" title="Help, privacy requests and contacts">Support</a>
+  </nav>
+  <div class="ms-actions">
+   <button type="button" class="ms-theme" data-ms-theme title="Switch theme" aria-label="Switch between light and dark theme" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+   <details class="ms-menu">
+    <summary title="Open the menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary>
+    <nav class="ms-menu-panel" aria-label="Menu">
+     <a class="ms-menu-cta" href="/today">Open workspace</a>
+     <a href="/">Home</a>
+     <a href="/about">About MODE</a>
+     <a href="/mode-overview.html">Overview</a>
+     <a href="/mode-user-guide.html">User Guide</a>
+     <a href="/systems-diagnosis.html">Systems Diagnosis</a>
+     <a href="/validation.html">Validation</a>
+     <a href="/faq">Questions</a>
+     <a href="/support">Support</a>
+     <hr>
+     <a href="/policies/privacy">Privacy Policy</a>
+     <a href="/policies/terms">Terms of Use</a>
+     <a href="/policies/accessibility">Accessibility Statement</a>
+     <a href="/policies/cookies">Cookies and Device Storage</a>
+    </nav>
+   </details>
+   <a class="ms-cta" href="/today" title="Open your MODE workspace (sign in if asked)">Open workspace</a>
+  </div>
+ </div>
 </header>
+<span id="ms-main" class="ms-anchor" tabindex="-1"></span>
+<!-- /mode:shell-header -->
 <main class="page-grid" id="main" tabindex="-1">
 <!-- Dossier Masthead -->
 <section aria-labelledby="page-title" class="masthead">
@@ -1716,27 +1745,43 @@
       </div>
 </footer>
 </main>
-<footer class="site-footer">
-<div class="site-footer-inner">
-<a class="home-button" href="/">
-<span class="home-button-seals" aria-hidden="true"><img alt="" class="home-button-logo" height="32" src="/brand/ormoc-city-seal-128.webp" width="32"/><img alt="" class="home-button-logo" height="32" src="/brand/cdrrmo-seal-128.webp" width="32"/></span>
-<span class="home-button-arrow" aria-hidden="true">&larr;</span>
-<span>Back to MODE Home</span>
-</a>
-<nav aria-label="MODE site footer">
-<a href="/about">About MODE</a>
-<a href="/faq">FAQ</a>
-<a href="/support">Support and Contacts</a>
-<a href="/mode-user-guide.html">User Guide</a>
-<a href="/policies/privacy">Privacy Policy</a>
-<a href="/policies/accessibility">Accessibility</a>
-</nav>
-<span>&copy; 2026 MODE · Ormoc City DRRMO &amp; EOC Manual of Operations Platform</span>
-</div>
-</footer>
-<api-shim></api-shim>
 
 <script src="/systems-diagnosis.js" defer></script>
 <script src="/systems-archetypes.js" defer></script>
+<!-- mode:shell-footer -->
+<footer class="ms-footer">
+ <div class="ms-foot">
+  <div>
+   <p class="ms-foot-title">Ormoc City DRRMO &amp; EOC Manual of Operations Development Platform</p>
+   <p>City Government of Ormoc, through the City Disaster Risk Reduction and Management Office (CDRRMO). New Ormoc City Hall, Anubing St., Brgy. Cogon, Ormoc City, Leyte.</p>
+   <p>Technical support: <a href="mailto:mode-support@asilvainnovations.com">mode-support@asilvainnovations.com</a></p>
+   <p>CDRRMO and privacy requests: <a href="mailto:cdrrmo.ormoccity@gmail.com">cdrrmo.ormoccity@gmail.com</a></p>
+  </div>
+  <nav aria-label="Explore">
+   <h2>Explore</h2>
+   <ul>
+    <li><a href="/">MODE home</a></li>
+    <li><a href="/about">About MODE</a></li>
+    <li><a href="/faq">Frequently asked questions</a></li>
+    <li><a href="/support">Support</a></li>
+    <li><a href="/mode-overview.html">Overview</a></li>
+    <li><a href="/mode-user-guide.html">User Guide</a></li>
+    <li><a href="/systems-diagnosis.html">Systems Diagnosis</a></li>
+    <li><a href="/validation.html">Validation</a></li>
+   </ul>
+  </nav>
+  <nav aria-label="Policies">
+   <h2>Policies</h2>
+   <ul>
+    <li><a href="/policies/privacy">Privacy Policy</a></li>
+    <li><a href="/policies/terms">Terms of Use</a></li>
+    <li><a href="/policies/accessibility">Accessibility Statement</a></li>
+    <li><a href="/policies/cookies">Cookies and Device Storage</a></li>
+   </ul>
+  </nav>
+ </div>
+ <p class="ms-limit">MODE is a decision-support, workflow and records platform. It does not issue official hazard warnings or evacuation orders, declare a State of Calamity or State of Imminent Disaster, or command field operations. Draft content stays draft until it is validated and approved.</p>
+</footer>
+<!-- /mode:shell-footer -->
 </body>
 </html>

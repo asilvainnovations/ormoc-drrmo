@@ -106,7 +106,10 @@ export default defineConfig(({ command, mode }) => {
             'geo/**'
           ],
           navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/auth\//],
+          // Retired static pages (legacy/public-pages/README.md): let the request reach the server so vercel.json
+          // can redirect it to the app screen, instead of the service worker answering with the app shell.
+          navigateFallbackDenylist: [/^\/auth\//,
+            /^\/(ics-simulator|gk-simulation|gawad-kalasag|pscp|pscp-digital-template|MODE-ECHO-Simulator|MODE_Flood_Intelligence|systems-archetypes)\.html$/],
           // Supabase API calls are never cached by the service worker; the app keeps its own
           // offline copy in IndexedDB and syncs through an outbox (ADR-003).
           runtimeCaching: [

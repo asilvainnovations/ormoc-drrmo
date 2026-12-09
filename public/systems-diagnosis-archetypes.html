@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+<script src="/site/mode-theme.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Systems Archetypes | Ormoc City DRRMO &amp; EOC | MODE</title>
   <meta name="description" content="Eight systems archetypes read from story to structure for Ormoc City DRRM: stories, behavior over time graphs, causal loop diagrams and management guidelines linked to the Manual of Operations.">
@@ -9,18 +10,64 @@
   <meta name="robots" content="noindex">
   <link rel="canonical" href="https://www.mode-cddrmo-ormoc.online/systems-diagnosis-archetypes.html">
   <link rel="icon" href="/favicon.png">
-  <link rel="stylesheet" href="/systems-archetypes.css">
+  <link rel="stylesheet" href="/site/mode-site.css">
+<link rel="stylesheet" href="/systems-archetypes.css">
   <style>
-    body { margin: 0; background: #EEF5FB; color: #13283D; font: 400 15px/1.55 "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif; }
+    body { margin: 0; background: #EEF5FB; color: #13283D; font: 400 15px/1.55 var(--ms-font-body); }
     .page { max-width: 1240px; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
     .masthead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: .75rem; padding-bottom: 1rem; margin-bottom: 1rem; border-bottom: 2px solid #13283D; }
-    .masthead h1 { margin: .15rem 0 0; font-size: 1.7rem; line-height: 1.2; }
+    .masthead h1 { font-family: var(--ms-font-display); margin: .15rem 0 0; font-size: 1.7rem; line-height: 1.2; }
     .eyebrow { margin: 0; font: 600 .78rem "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; color: #A34B07; }
     .masthead a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 .9rem; border: 1px solid #C6D8E8; border-radius: 999px; background: #fff; color: #13283D; font-weight: 600; text-decoration: none; }
     .masthead a:hover { border-color: #2F86C8; }
   </style>
+<script src="/site/mode-site.js" defer></script>
 </head>
 <body>
+<!-- mode:shell-header -->
+<a class="ms-skip" href="#ms-main">Skip to content</a>
+<header class="ms-header">
+ <div class="ms-bar">
+  <div class="ms-brand">
+   <a class="ms-seal" href="https://ormoc.gov.ph/" target="_blank" rel="noopener noreferrer" title="City Government of Ormoc website, opens in a new tab" aria-label="City Government of Ormoc website (opens in a new tab)"><img src="/brand/ormoc-city-seal-128.webp" width="36" height="36" alt=""></a>
+   <a class="ms-seal" href="/" title="Ormoc City CDRRMO: MODE home" aria-label="Ormoc City CDRRMO, MODE home"><img src="/brand/cdrrmo-seal-128.webp" width="36" height="36" alt=""></a>
+   <a class="ms-name" href="/" title="MODE home">MODE <span>Ormoc City DRRMO and EOC</span></a>
+  </div>
+  <nav class="ms-nav" aria-label="Public">
+   <a href="/about" title="What MODE is and how it works">About</a>
+   <a href="/mode-overview.html" title="How MODE turns the Manual into daily work">Overview</a>
+   <a href="/mode-user-guide.html" title="Staff guide to every part of MODE">User Guide</a>
+   <a href="/systems-diagnosis.html" title="Systems diagnosis of the CDRRMO and EOC">Systems Diagnosis</a>
+   <a href="/validation.html" title="Validation register, decisions and workshop agenda">Validation</a>
+   <a href="/support" title="Help, privacy requests and contacts">Support</a>
+  </nav>
+  <div class="ms-actions">
+   <button type="button" class="ms-theme" data-ms-theme title="Switch theme" aria-label="Switch between light and dark theme" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+   <details class="ms-menu">
+    <summary title="Open the menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary>
+    <nav class="ms-menu-panel" aria-label="Menu">
+     <a class="ms-menu-cta" href="/today">Open workspace</a>
+     <a href="/">Home</a>
+     <a href="/about">About MODE</a>
+     <a href="/mode-overview.html">Overview</a>
+     <a href="/mode-user-guide.html">User Guide</a>
+     <a href="/systems-diagnosis.html">Systems Diagnosis</a>
+     <a href="/validation.html">Validation</a>
+     <a href="/faq">Questions</a>
+     <a href="/support">Support</a>
+     <hr>
+     <a href="/policies/privacy">Privacy Policy</a>
+     <a href="/policies/terms">Terms of Use</a>
+     <a href="/policies/accessibility">Accessibility Statement</a>
+     <a href="/policies/cookies">Cookies and Device Storage</a>
+    </nav>
+   </details>
+   <a class="ms-cta" href="/today" title="Open your MODE workspace (sign in if asked)">Open workspace</a>
+  </div>
+ </div>
+</header>
+<span id="ms-main" class="ms-anchor" tabindex="-1"></span>
+<!-- /mode:shell-header -->
   <div class="page">
     <header class="masthead">
       <div>
@@ -34,5 +81,40 @@
     </main>
   </div>
   <script src="/systems-archetypes.js" defer></script>
+<!-- mode:shell-footer -->
+<footer class="ms-footer">
+ <div class="ms-foot">
+  <div>
+   <p class="ms-foot-title">Ormoc City DRRMO &amp; EOC Manual of Operations Development Platform</p>
+   <p>City Government of Ormoc, through the City Disaster Risk Reduction and Management Office (CDRRMO). New Ormoc City Hall, Anubing St., Brgy. Cogon, Ormoc City, Leyte.</p>
+   <p>Technical support: <a href="mailto:mode-support@asilvainnovations.com">mode-support@asilvainnovations.com</a></p>
+   <p>CDRRMO and privacy requests: <a href="mailto:cdrrmo.ormoccity@gmail.com">cdrrmo.ormoccity@gmail.com</a></p>
+  </div>
+  <nav aria-label="Explore">
+   <h2>Explore</h2>
+   <ul>
+    <li><a href="/">MODE home</a></li>
+    <li><a href="/about">About MODE</a></li>
+    <li><a href="/faq">Frequently asked questions</a></li>
+    <li><a href="/support">Support</a></li>
+    <li><a href="/mode-overview.html">Overview</a></li>
+    <li><a href="/mode-user-guide.html">User Guide</a></li>
+    <li><a href="/systems-diagnosis.html">Systems Diagnosis</a></li>
+    <li><a href="/validation.html">Validation</a></li>
+   </ul>
+  </nav>
+  <nav aria-label="Policies">
+   <h2>Policies</h2>
+   <ul>
+    <li><a href="/policies/privacy">Privacy Policy</a></li>
+    <li><a href="/policies/terms">Terms of Use</a></li>
+    <li><a href="/policies/accessibility">Accessibility Statement</a></li>
+    <li><a href="/policies/cookies">Cookies and Device Storage</a></li>
+   </ul>
+  </nav>
+ </div>
+ <p class="ms-limit">MODE is a decision-support, workflow and records platform. It does not issue official hazard warnings or evacuation orders, declare a State of Calamity or State of Imminent Disaster, or command field operations. Draft content stays draft until it is validated and approved.</p>
+</footer>
+<!-- /mode:shell-footer -->
 </body>
 </html>
