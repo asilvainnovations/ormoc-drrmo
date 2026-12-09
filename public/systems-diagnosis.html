@@ -1277,22 +1277,7 @@
 @media print{.mode-header,.skip-link,.back-home-row,.site-footer{display:none}}
 </style>
 <link rel="stylesheet" href="/systems-archetypes.css">
-<script>
-  (function () {
-    try {
-      var saved = localStorage.getItem('theme');
-      var root = document.documentElement;
-      root.classList.remove('light', 'dark');
-      if (saved === 'light' || saved === 'dark') {
-        root.classList.add(saved);
-      } else if (saved === 'system' || !saved) {
-        root.classList.add(window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-      }
-    } catch (_) {
-      /* Storage may be unavailable; CSS system preference remains the fallback. */
-    }
-  })();
-</script>
+<script src="/systems-diagnosis-theme.js"></script>
 </head>
 <!-- Integrated build: full dashboard base + supplied archetype explorer; IAT v1.7 metrics corrected; no unverified staffing ratio. -->
 <body>
